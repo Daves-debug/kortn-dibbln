@@ -1,0 +1,129 @@
+
+/* Allgemeine Einstellungen */
+
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --background: #101713;
+    --card: #1c2921;
+    --accent: #49d98a;
+    --text: #ffffff;
+    --text-muted: #9ca9a0;
+    --border: #35483b;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background-color: var(--background);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+
+/* Überschrift */
+
+header {
+    text-align: center;
+    margin: 30px 0;
+}
+
+header h1 {
+    color: var(--accent);
+    font-size: 36px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: var(--text-muted);
+}
+
+/* Hauptbereich */
+
+main {
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+section {
+    background-color: var(--card);
+    padding: 24px;
+    border-radius: 20px;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+/* Eingabefelder */
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-muted);
+}
+
+select,
+input {
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 15px;
+    background-color: var(--background);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+/* Buttons */
+
+button {
+    width: 100%;
+    padding: 15px;
+    background-color: var(--accent);
+    color: var(--background);
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+button:active {
+    opacity: 0.7;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+
+/* Spielerkarten */
+
+.player-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 12px;
+}
+
+.player-card span {
+    font-size: 18px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.player-card strong {
+    font-size: 30px;
+    color: var(--accent);
+    margin-left: 12px;
+}
+

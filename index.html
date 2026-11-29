@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Mulatschak</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+
+    <header>
+        <h1>Mulatschak</h1>
+        <p>Dein digitaler Schreibblock</p>
+    </header>
+
+    <main>
+        <section id="setup">
+            <h2>Neues Spiel</h2>
+
+            <label for="playerCount">Spieleranzahl</label>
+
+            <select id="playerCount">
+                <option value="3">3 Spieler</option>
+                <option value="4" selected>4 Spieler</option>
+                <option value="5">5 Spieler</option>
+            </select>
+
+            <div id="playerNames"></div>
+
+            <button id="startGame">Spiel starten</button>
+        </section>
+
+        <section id="game" hidden>
+            <h2>Spielstand</h2>
+        </section>
+    </main>
+
+</body>
+</html>
