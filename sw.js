@@ -2,14 +2,16 @@
 // Version des App-Caches
 
 
-const CACHE_NAME = "mulatschak-v3";
+const CACHE_NAME = "mulatschak-v4";
 
 const APP_FILES = [
     "./",
     "./index.html",
     "./mulatschak.html",
+    "./schnapsen.html",
     "./style.css",
     "./app.js",
+    "./schnapsen.js",
     "./manifest.json",
     "./icons/icon-192.png",
     "./icons/icon-512.png"

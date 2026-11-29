@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Schnapsen – SG Vulkanland</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#101713">
+
+    <link rel="apple-touch-icon"
+          href="icons/icon-192.png">
+
+    <script src="schnapsen.js" defer></script>
+</head>
+
+<body>
+
+    <header>
+        <h1>Schnapsen</h1>
+        <p>2 Spieler · Bis 7 Punkte</p>
+    </header>
+
+    <main>
+
+        <a href="./index.html" class="home-back">
+            ← Zur Spielauswahl
+        </a>
+
+        <section id="setup">
+
+            <h2>Neue Partie</h2>
+
+            <label for="player1">Spieler 1</label>
+            <input id="player1" type="text"
+                   placeholder="Name">
+
+            <label for="player2">Spieler 2</label>
+            <input id="player2" type="text"
+                   placeholder="Name">
+
+            <label for="firstDealer">Wer gibt zuerst?</label>
+
+            <select id="firstDealer">
+                <option value="0">Spieler 1</option>
+                <option value="1">Spieler 2</option>
+            </select>
+
+            <label for="stake">Einsatz pro Partie</label>
+
+            <select id="stake">
+                <option value="0">Ohne Geld</option>
+                <option value="100">1 €</option>
+                <option value="200">2 €</option>
+                <option value="500">5 €</option>
+                <option value="1000">10 €</option>
+                <option value="2000">20 €</option>
+                <option value="5000">50 €</option>
+            </select>
+
+            <button id="startGame">
+                Partie starten
+            </button>
+
+        </section>
+
+        <section id="game" hidden></section>
+
+        <section id="settlement" hidden></section>
+
+    </main>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker
+                    .register("./sw.js")
+                    .catch(console.error);
+            });
+        }
+    </script>
+
+</body>
+</html>

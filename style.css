@@ -609,3 +609,66 @@ a.game-tile:active {
     margin-bottom: 15px;
 }
 
+
+/* ========================================
+   SCHNAPSEN
+   ======================================== */
+
+.schnapsen-player {
+    padding: 20px;
+    margin-bottom: 16px;
+    gap: 18px;
+}
+
+/* Punktebuttons */
+
+.schnapsen-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.schnapsen-buttons button {
+    font-size: 24px;
+    padding: 18px 8px;
+    color: var(--accent);
+}
+
+.schnapsen-buttons button.selected {
+    background-color: var(--accent);
+    color: var(--background);
+}
+
+/* Gesperrte Punktebuttons */
+
+.schnapsen-buttons button:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+}
+
+/* Fortschrittsanzeige */
+
+.schnapsen-progress {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+}
+
+.progress-segment {
+    height: 9px;
+    border-radius: 4px;
+    background-color: var(--border);
+}
+
+.progress-segment.filled {
+    background-color: var(--accent);
+}
+
+.schnapsen-player.winner .progress-segment.filled {
+    background-color: #ffd700;
+}
+
+.schnapsen-player .player-header strong {
+    white-space: nowrap;
+}
+
