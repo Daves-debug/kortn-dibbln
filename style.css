@@ -416,3 +416,83 @@ button.selected {
     text-align: center;
     margin-top: 20px;
 }
+
+/* Multiplikator beim Scrollen sichtbar halten */
+
+.multiplier-controls {
+    position: sticky;
+    top: 10px;
+    z-index: 100;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+
+/* Spielverlauf */
+
+.history-match {
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 15px;
+}
+
+.history-match > summary {
+    color: var(--accent);
+    font-size: 19px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.history-round {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.history-round > summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.history-round p {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.history-player {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.history-player small {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.history-points {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.history-round p.negative {
+    color: #ff8585;
+}
+
+.history-round p.positive {
+    color: var(--accent);
+}
+
+.history-round h4 {
+    margin-bottom: 8px;
+}
+

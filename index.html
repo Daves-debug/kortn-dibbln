@@ -9,6 +9,11 @@
 
     <link rel="stylesheet" href="style.css">
     <script src="app.js" defer></script>
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#101713">
+
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 
@@ -67,6 +72,21 @@
         <section id="settlement" hidden></section>
 
     </main>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker
+                    .register("./sw.js")
+                    .then(() => {
+                        console.log("Service Worker registriert");
+                    })
+                    .catch(error => {
+                        console.error("Service Worker Fehler:", error);
+                    });
+            });
+        }
+    </script>
 
 </body>
 </html>

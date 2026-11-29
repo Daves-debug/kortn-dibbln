@@ -36,6 +36,8 @@ let paymentMode = "winner";
 
 let history = [];
 let matchHistory = [];
+let roundHistory = [];
+let roundPenalties = [];;
 
 // ========================================
 // NAMENSFELDER
@@ -248,6 +250,81 @@ function settleMatch() {
 // RUNDE ABSCHLIESSEN
 // ========================================
 
+
+function getResultLabel(index) {
+    if (gameMode === "mulatschak") {
+        if (index === mulatschakPlayer) {
+            return mulatschakSuccess
+                ? "Mulatschak geschafft"
+                : "Mulatschak verloren";
+        }
+
+        return "Mitspieler bei Mulatschak";
+    }
+
+    const result = players[index].result;
+
+    if (result === 1) return "Daheim";
+    if (result === 5) return "Kein Stich";
+    if (result === 10) return "Ansage verloren";
+
+    if (result < 0) {
+        const tricks = Math.abs(result);
+
+        return tricks === 1
+            ? "1 Stich"
+            : `${tricks} Stiche`;
+    }
+
+    return "Nicht eingetragen";
+}
+
+function recordRound() {
+    roundHistory.push({
+        match,
+        round,
+        multiplier,
+        dealer: players[dealerIndex].name,
+        gameMode,
+
+        mulatschakPlayer: gameMode === "mulatschak"
+            ? players[mulatschakPlayer].name
+            : null,
+
+        mulatschakSuccess,
+
+        penalties: roundPenalties.map(p => ({ ...p })),
+
+        players: players.map((player, index) => {
+            const change = getChange(index);
+
+            const penalties = roundPenalties
+                .filter(p => p.playerIndex === index)
+                .reduce((sum, p) => sum + p.amount, 0);
+
+            const after = calculatePoints(
+                player.points,
+                change
+            );
+
+            const before = player.points - penalties;
+
+            return {
+                name: player.name,
+                result: getResultLabel(index),
+                before,
+                after,
+                change: after - before,
+                penalties
+            };
+        })
+    });
+
+    roundPenalties = [];
+}
+
+
+
 function finishRound() {
     if (gameOver || !roundIsReady()) {
         return;
@@ -255,6 +332,10 @@ function finishRound() {
 
     saveState();
 
+    // Runde protokollieren
+    recordRound();
+
+    // Punkte berechnen
     players.forEach((player, index) => {
         player.points = calculatePoints(
             player.points,
@@ -262,7 +343,9 @@ function finishRound() {
         );
     });
 
-    gameOver = players.some(player => player.points === 0);
+    gameOver = players.some(
+        player => player.points === 0
+    );
 
     players.forEach(player => {
         player.result = null;
@@ -285,6 +368,7 @@ function finishRound() {
 
     renderGame();
 }
+
 
 // ========================================
 // NÄCHSTE PARTIE
@@ -344,7 +428,9 @@ function getState() {
         mulatschakSuccess,
         stake,
         paymentMode,
-        matchHistory
+        matchHistory,
+        roundHistory,
+        roundPenalties
     }));
 }
 
@@ -361,6 +447,9 @@ function restoreState(state) {
     stake = state.stake;
     paymentMode = state.paymentMode;
     matchHistory = state.matchHistory;
+
+    roundHistory = state.roundHistory || [];
+    roundPenalties = state.roundPenalties || [];
 }
 
 function saveState() {
@@ -627,15 +716,26 @@ function renderGame() {
 
         // Geberfehler
 
+        
         const penaltyButton = createButton(
             `+${multiplier}`,
             () => {
                 saveState();
+
+                roundPenalties.push({
+                    playerIndex: index,
+                    name: player.name,
+                    amount: multiplier,
+                    multiplier: multiplier
+                });
+
                 player.points += multiplier;
+
                 renderGame();
             },
             "penalty-button"
         );
+
 
         penaltyButton.disabled = gameOver;
 
@@ -1058,45 +1158,95 @@ function showSettlement() {
 // PARTIENVERLAUF
 // ========================================
 
+
 function showMatchHistory() {
     game.hidden = true;
     settlement.hidden = false;
 
     settlement.innerHTML = `
-        <h2>Partienverlauf</h2>
-        <p>${matchHistory.length} abgeschlossene Partien</p>
+        <h2>Spielverlauf</h2>
+
+        <p>
+            ${matchHistory.length} abgeschlossene Partien
+            · ${roundHistory.length} gespielte Runden
+        </p>
     `;
 
-    [...matchHistory].reverse().forEach(entry => {
-        const card = document.createElement("div");
-        card.className = "match-summary";
+    for (let matchNumber = match;
+        matchNumber >= 1;
+        matchNumber--) {
 
-        const title = document.createElement("h3");
+        const matchEntry = matchHistory.find(
+            entry => entry.match === matchNumber
+        );
 
-        title.textContent =
-            `Partie ${entry.match} · ${entry.stake} ct`;
+        const rounds = roundHistory.filter(
+            entry => entry.match === matchNumber
+        );
 
-        card.appendChild(title);
+        const matchCard = document.createElement("details");
+        matchCard.className = "history-match";
+        matchCard.open = matchNumber === match;
 
-        const mode = document.createElement("p");
+        const matchTitle = document.createElement("summary");
 
-        mode.textContent = entry.paymentMode === "winner"
-            ? "Nur Gewinner"
-            : "Jeder zahlt jeden aus";
+        matchTitle.textContent =
+            `Partie ${matchNumber} ${
+                matchEntry ? "✓" : "– Laufend"
+            }`;
 
-        card.appendChild(mode);
+        matchCard.appendChild(matchTitle);
 
-        entry.players.forEach(player => {
-            card.appendChild(
-                createBalanceRow(
-                    `${player.name} (${player.points} P.)`,
-                    player.change
-                )
+        // Geldabrechnung nur abgeschlossener Partien
+
+        if (matchEntry) {
+            const info = document.createElement("p");
+
+            info.textContent =
+                `${matchEntry.stake} ct / Punkt · ${
+                    matchEntry.paymentMode === "winner"
+                        ? "Nur Gewinner"
+                        : "Jeder zahlt jeden"
+                }`;
+
+            matchCard.appendChild(info);
+
+            matchEntry.players.forEach(player => {
+                matchCard.appendChild(
+                    createBalanceRow(
+                        `${player.points === 0 ? "🏆 " : ""}${
+                            player.name
+                        } (${player.points} P.)`,
+                        player.change
+                    )
+                );
+            });
+        }
+
+        // Einzelne Runden anzeigen
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Rundenverlauf";
+
+        matchCard.appendChild(heading);
+
+        if (rounds.length === 0) {
+            const notice = document.createElement("p");
+
+            notice.textContent =
+                "Keine aufgezeichneten Runden.";
+
+            matchCard.appendChild(notice);
+        }
+
+        [...rounds].reverse().forEach(entry => {
+            matchCard.appendChild(
+                createRoundHistoryCard(entry)
             );
         });
 
-        settlement.appendChild(card);
-    });
+        settlement.appendChild(matchCard);
+    }
 
     settlement.appendChild(
         createButton(
@@ -1106,6 +1256,110 @@ function showMatchHistory() {
         )
     );
 }
+
+
+
+function createRoundHistoryCard(entry) {
+    const card = document.createElement("details");
+    card.className = "history-round";
+
+    const title = document.createElement("summary");
+
+    title.textContent =
+        `Runde ${entry.round} · ×${entry.multiplier}`;
+
+    card.appendChild(title);
+
+    const dealer = document.createElement("p");
+    dealer.textContent = `Geber: ${entry.dealer}`;
+
+    card.appendChild(dealer);
+
+    // Mulatschak anzeigen
+
+    if (entry.gameMode === "mulatschak") {
+        const info = document.createElement("p");
+
+        info.className = entry.mulatschakSuccess
+            ? "positive"
+            : "negative";
+
+        info.textContent =
+            `${entry.mulatschakPlayer}: Mulatschak ${
+                entry.mulatschakSuccess
+                    ? "geschafft"
+                    : "verloren"
+            }`;
+
+        card.appendChild(info);
+    }
+
+    // Spielergebnisse
+
+    entry.players.forEach(player => {
+        const row = document.createElement("div");
+        row.className = "history-player";
+
+        const identity = document.createElement("div");
+
+        const name = document.createElement("strong");
+        name.textContent = player.name;
+
+        const result = document.createElement("small");
+        result.textContent = player.result;
+
+        identity.append(name, result);
+
+        const points = document.createElement("div");
+        points.className = "history-points";
+
+        const difference = document.createElement("strong");
+
+        difference.textContent =
+            `${player.change > 0 ? "+" : ""}${player.change}`;
+
+        difference.className = player.change > 0
+            ? "negative"
+            : player.change < 0
+                ? "positive"
+                : "";
+
+        const score = document.createElement("small");
+
+        score.textContent =
+            `${player.before} → ${player.after}`;
+
+        points.append(difference, score);
+        row.append(identity, points);
+
+        card.appendChild(row);
+    });
+
+    // Zusätzliche Strafpunkte
+
+    if (entry.penalties.length > 0) {
+        const heading = document.createElement("h4");
+        heading.textContent = "Zusätzliche Strafpunkte";
+
+        card.appendChild(heading);
+
+        entry.penalties.forEach(penalty => {
+            const info = document.createElement("p");
+
+            info.className = "negative";
+
+            info.textContent =
+                `${penalty.name}: +${penalty.amount} ${
+                    `(×${penalty.multiplier})`
+                }`;
+
+            card.appendChild(info);
+        });
+    }
+
+    return card;
+}
+
 
 // ========================================
 // SPIELABEND ABSCHLIESSEN
@@ -1130,6 +1384,8 @@ function endSession() {
     players = [];
     history = [];
     matchHistory = [];
+    roundHistory = [];
+    roundPenalties = [];
 
     game.hidden = true;
     settlement.hidden = true;
