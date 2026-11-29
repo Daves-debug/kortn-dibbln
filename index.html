@@ -3,73 +3,88 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-    <title>Mulatschak</title>
+    <title>SG Vulkanland - Kartenspiele</title>
 
     <link rel="stylesheet" href="style.css">
-    <script src="app.js" defer></script>
     <link rel="manifest" href="manifest.json">
 
     <meta name="theme-color" content="#101713">
 
-    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon"
+          href="icons/icon-192.png">
 </head>
+
 <body>
 
     <header>
-        <h1>Mulatschak</h1>
-        <p>Dein digitaler Schreibblock</p>
+        <img src="icons/icon-192.png"
+             class="home-logo"
+             alt="SG Vulkanland Kartenspiele">
+
+        <h1>SG Vulkanland</h1>
+        <p>Dein digitaler Kartenspiel-Schreibblock</p>
     </header>
 
     <main>
-        <section id="setup">
-            <h2>Neues Spiel</h2>
+        <section class="home-menu">
 
-            <label for="playerCount">Spieleranzahl</label>
+            <h2>Was spielen wir heute?</h2>
 
-            <select id="playerCount">
-                <option value="3">3 Spieler</option>
-                <option value="4" selected>4 Spieler</option>
-                <option value="5">5 Spieler</option>
-            </select>
+            <!-- Mulatschak -->
 
-            <div id="playerNames"></div>
+            <a href="mulatschak.html" class="game-tile">
 
-            <label for="firstDealer">Wer gibt zuerst?</label>
-            <select id="firstDealer"></select>
+                <div class="game-symbol">♣</div>
 
-            <label for="stake">Einsatz pro Punkt</label>
+                <div class="game-description">
+                    <h3>Mulatschak</h3>
+                    <p>3–5 Spieler</p>
+                    <small>Punkte & Geldabrechnung</small>
+                </div>
 
-            <select id="stake">
-                <option value="0">Ohne Geld</option>
-                <option value="1">1 Cent</option>
-                <option value="2">2 Cent</option>
-                <option value="5">5 Cent</option>
-                <option value="10">10 Cent</option>
-                <option value="20">20 Cent</option>
-            </select>
+                <span class="game-arrow">›</span>
 
-            <label for="paymentMode">Abrechnungsart</label>
+            </a>
 
-            <select id="paymentMode">
-                <option value="winner">
-                    Nur Gewinner auszahlen
-                </option>
+            <!-- Schnapsen -->
 
-                <option value="all">
-                    Jeder zahlt jeden aus
-                </option>
-            </select>
+            <div class="game-tile unavailable">
 
-            <button id="startGame">
-                Spiel starten
-            </button>
+                <div class="game-symbol">♥</div>
+
+                <div class="game-description">
+                    <h3>Schnapsen</h3>
+                    <p>2 Spieler</p>
+                    <small>Demnächst verfügbar</small>
+                </div>
+
+                <span class="game-arrow">›</span>
+
+            </div>
+
+            <!-- Emma treiben -->
+
+            <div class="game-tile unavailable">
+
+                <div class="game-symbol">♠</div>
+
+                <div class="game-description">
+                    <h3>Emma treiben</h3>
+                    <small>Demnächst verfügbar</small>
+                </div>
+
+                <span class="game-arrow">›</span>
+
+            </div>
+
         </section>
 
-        <section id="game" hidden></section>
-
-        <section id="settlement" hidden></section>
+        <footer class="home-footer">
+            SG VULKANLAND · KARTENSPIELE
+        </footer>
 
     </main>
 
@@ -78,15 +93,11 @@
             window.addEventListener("load", () => {
                 navigator.serviceWorker
                     .register("./sw.js")
-                    .then(() => {
-                        console.log("Service Worker registriert");
-                    })
-                    .catch(error => {
-                        console.error("Service Worker Fehler:", error);
-                    });
+                    .catch(console.error);
             });
         }
     </script>
 
 </body>
 </html>
+S

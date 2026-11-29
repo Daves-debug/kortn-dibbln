@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Mulatschak</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#101713">
+
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+
+    <header>
+        <h1>Mulatschak</h1>
+        <p>Dein digitaler Schreibblock</p>
+    </header>
+
+    <main>
+        <a href="./index.html" class="home-back">
+            ← Zur Spielauswahl
+        </a>
+        <section id="setup">
+            <h2>Neues Spiel</h2>
+
+            <label for="playerCount">Spieleranzahl</label>
+
+            <select id="playerCount">
+                <option value="3">3 Spieler</option>
+                <option value="4" selected>4 Spieler</option>
+                <option value="5">5 Spieler</option>
+            </select>
+
+            <div id="playerNames"></div>
+
+            <label for="firstDealer">Wer gibt zuerst?</label>
+            <select id="firstDealer"></select>
+
+            <label for="stake">Einsatz pro Punkt</label>
+
+            <select id="stake">
+                <option value="0">Ohne Geld</option>
+                <option value="1">1 Cent</option>
+                <option value="2">2 Cent</option>
+                <option value="5">5 Cent</option>
+                <option value="10">10 Cent</option>
+                <option value="20">20 Cent</option>
+            </select>
+
+            <label for="paymentMode">Abrechnungsart</label>
+
+            <select id="paymentMode">
+                <option value="winner">
+                    Nur Gewinner auszahlen
+                </option>
+
+                <option value="all">
+                    Jeder zahlt jeden aus
+                </option>
+            </select>
+
+            <button id="startGame">
+                Spiel starten
+            </button>
+        </section>
+
+        <section id="game" hidden></section>
+
+        <section id="settlement" hidden></section>
+
+    </main>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker
+                    .register("./sw.js")
+                    .then(() => {
+                        console.log("Service Worker registriert");
+                    })
+                    .catch(error => {
+                        console.error("Service Worker Fehler:", error);
+                    });
+            });
+        }
+    </script>
+
+</body>
+</html>

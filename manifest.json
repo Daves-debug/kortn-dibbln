@@ -1,9 +1,9 @@
 
 {
     "id": "./",
-    "name": "Mulatschak",
-    "short_name": "Mulatschak",
-    "description": "Mulatschak-Schreiber",
+    "name": "Kortn dibbln",
+    "short_name": "Korten",
+    "description": "Kortn Schreiber",
     "lang": "de-AT",
     "start_url": "./index.html",
     "scope": "./",
