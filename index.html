@@ -32,15 +32,40 @@
             <div id="playerNames"></div>
 
             <label for="firstDealer">Wer gibt zuerst?</label>
-
             <select id="firstDealer"></select>
 
-            <button id="startGame">Spiel starten</button>
+            <label for="stake">Einsatz pro Punkt</label>
+
+            <select id="stake">
+                <option value="0">Ohne Geld</option>
+                <option value="1">1 Cent</option>
+                <option value="2">2 Cent</option>
+                <option value="5">5 Cent</option>
+                <option value="10">10 Cent</option>
+                <option value="20">20 Cent</option>
+            </select>
+
+            <label for="paymentMode">Abrechnungsart</label>
+
+            <select id="paymentMode">
+                <option value="winner">
+                    Nur Gewinner auszahlen
+                </option>
+
+                <option value="all">
+                    Jeder zahlt jeden aus
+                </option>
+            </select>
+
+            <button id="startGame">
+                Spiel starten
+            </button>
         </section>
 
-        <section id="game" hidden>
-            <h2>Spielstand</h2>
-        </section>
+        <section id="game" hidden></section>
+
+        <section id="settlement" hidden></section>
+
     </main>
 
 </body>

@@ -1,20 +1,29 @@
 
-// HTML-Elemente holen
+// ========================================
+// HTML-ELEMENTE
+// ========================================
 
 const playerCount = document.getElementById("playerCount");
 const playerNames = document.getElementById("playerNames");
+const firstDealer = document.getElementById("firstDealer");
 const startGame = document.getElementById("startGame");
 const setup = document.getElementById("setup");
 const game = document.getElementById("game");
-const firstDealer = document.getElementById("firstDealer");
+const settlement = document.getElementById("settlement");
+const stakeInput = document.getElementById("stake");
+const paymentModeInput = document.getElementById("paymentMode");
 
-// Spieleinstellungen
+// ========================================
+// SPIELEINSTELLUNGEN
+// ========================================
 
 const START_POINTS = 21;
+const SAVE_KEY = "mulatschak-session-v1";
 
 let players = [];
 let multiplier = 1;
 let round = 1;
+let match = 1;
 let dealerIndex = 0;
 let gameOver = false;
 
@@ -22,9 +31,15 @@ let gameMode = "normal";
 let mulatschakPlayer = 0;
 let mulatschakSuccess = null;
 
-let history = [];
+let stake = 0;
+let paymentMode = "winner";
 
-// Namensfelder erstellen
+let history = [];
+let matchHistory = [];
+
+// ========================================
+// NAMENSFELDER
+// ========================================
 
 function createPlayerInputs() {
     const count = Number(playerCount.value);
@@ -50,8 +65,6 @@ function createPlayerInputs() {
     updateDealerOptions();
 }
 
-// Geberauswahl aktualisieren
-
 function updateDealerOptions() {
     const previousDealer = firstDealer.value;
     const inputs = playerNames.querySelectorAll("input");
@@ -68,12 +81,15 @@ function updateDealerOptions() {
         firstDealer.appendChild(option);
     });
 
-    if (Number(previousDealer) < inputs.length) {
-        firstDealer.value = previousDealer || "0";
-    }
+    firstDealer.value =
+        Number(previousDealer) < inputs.length
+            ? previousDealer || "0"
+            : "0";
 }
 
-// Neues Spiel starten
+// ========================================
+// SPIELABEND STARTEN
+// ========================================
 
 function initializeGame() {
     players = [];
@@ -86,34 +102,42 @@ function initializeGame() {
         players.push({
             name: input.value.trim() || `Spieler ${i + 1}`,
             points: START_POINTS,
+            balance: 0,
             result: null
         });
     }
 
     round = 1;
+    match = 1;
     multiplier = 1;
     dealerIndex = Number(firstDealer.value);
-    gameOver = false;
 
+    stake = Number(stakeInput.value);
+    paymentMode = paymentModeInput.value;
+
+    gameOver = false;
     gameMode = "normal";
+
     mulatschakPlayer = 0;
     mulatschakSuccess = null;
 
     history = [];
+    matchHistory = [];
 
     setup.hidden = true;
+    settlement.hidden = true;
     game.hidden = false;
 
     renderGame();
 }
 
-// Punktestand berechnen
+// ========================================
+// PUNKTEBERECHNUNG
+// ========================================
 
 function calculatePoints(points, change) {
     return Math.max(0, points + change * multiplier);
 }
-
-// Punkteänderung eines Spielers berechnen
 
 function getChange(index) {
     if (gameMode === "mulatschak") {
@@ -131,44 +155,6 @@ function getChange(index) {
     return players[index].result ?? 0;
 }
 
-// Aktuellen Zustand für Rückgängig speichern
-
-function saveState() {
-    history.push({
-        players: players.map(player => ({ ...player })),
-        multiplier,
-        round,
-        dealerIndex,
-        gameOver,
-        gameMode,
-        mulatschakPlayer,
-        mulatschakSuccess
-    });
-}
-
-// Letzte Aktion rückgängig machen
-
-function undo() {
-    if (history.length === 0) {
-        return;
-    }
-
-    const previous = history.pop();
-
-    players = previous.players;
-    multiplier = previous.multiplier;
-    round = previous.round;
-    dealerIndex = previous.dealerIndex;
-    gameOver = previous.gameOver;
-    gameMode = previous.gameMode;
-    mulatschakPlayer = previous.mulatschakPlayer;
-    mulatschakSuccess = previous.mulatschakSuccess;
-
-    renderGame();
-}
-
-// Prüfen, ob alle Ergebnisse eingetragen sind
-
 function roundIsReady() {
     if (gameMode === "mulatschak") {
         return mulatschakSuccess !== null;
@@ -177,7 +163,90 @@ function roundIsReady() {
     return players.every(player => player.result !== null);
 }
 
-// Runde abschließen
+// ========================================
+// GELD FORMATIEREN
+// ========================================
+
+function formatMoney(cents, showPlus = false) {
+    const amount = new Intl.NumberFormat("de-AT", {
+        style: "currency",
+        currency: "EUR"
+    }).format(cents / 100);
+
+    return showPlus && cents > 0
+        ? "+" + amount
+        : amount;
+}
+
+// ========================================
+// PARTIE ABRECHNEN
+// ========================================
+
+function calculatePayments() {
+    const payments = [];
+
+    players.forEach((payer, payerIndex) => {
+        players.forEach((receiver, receiverIndex) => {
+
+            if (payer.points <= receiver.points) {
+                return;
+            }
+
+            if (
+                paymentMode === "winner" &&
+                receiver.points !== 0
+            ) {
+                return;
+            }
+
+            const difference =
+                payer.points - receiver.points;
+
+            const amount = difference * stake;
+
+            if (amount > 0) {
+                payments.push({
+                    from: payerIndex,
+                    to: receiverIndex,
+                    amount
+                });
+            }
+        });
+    });
+
+    return payments;
+}
+
+function settleMatch() {
+    const payments = calculatePayments();
+
+    const changes = players.map(() => 0);
+
+    payments.forEach(payment => {
+        changes[payment.from] -= payment.amount;
+        changes[payment.to] += payment.amount;
+    });
+
+    players.forEach((player, index) => {
+        player.balance += changes[index];
+    });
+
+    matchHistory.push({
+        match,
+        stake,
+        paymentMode,
+        players: players.map((player, index) => ({
+            name: player.name,
+            points: player.points,
+            change: changes[index]
+        })),
+        payments
+    });
+}
+
+// ========================================
+// RUNDE ABSCHLIESSEN
+// ========================================
 
 function finishRound() {
     if (gameOver || !roundIsReady()) {
@@ -186,8 +255,6 @@ function finishRound() {
 
     saveState();
 
-    // Punkte für alle Spieler berechnen
-
     players.forEach((player, index) => {
         player.points = calculatePoints(
             player.points,
@@ -195,11 +262,7 @@ function finishRound() {
         );
     });
 
-    // Gewinner überprüfen
-
     gameOver = players.some(player => player.points === 0);
-
-    // Rundenergebnisse zurücksetzen
 
     players.forEach(player => {
         player.result = null;
@@ -208,57 +271,234 @@ function finishRound() {
     gameMode = "normal";
     mulatschakSuccess = null;
 
-    if (!gameOver) {
-        // Nächster Geber im Uhrzeigersinn
-
+    if (gameOver) {
+        settleMatch();
+    } else {
         dealerIndex = (dealerIndex + 1) % players.length;
-
-        // Nächste Runde
 
         round++;
 
-        // Automatischer Multiplikator
-
-        multiplier = players.every(player => player.points > 20)
-            ? 2 : 1;
+        multiplier = players.every(
+            player => player.points > 20
+        ) ? 2 : 1;
     }
 
     renderGame();
 }
 
-// Ergebnisbutton erstellen
+// ========================================
+// NÄCHSTE PARTIE
+// ========================================
 
-function createResultButton(player, label, value) {
+function nextMatch() {
+    if (!gameOver) {
+        return;
+    }
+
+    const newStake = Number(
+        document.getElementById("nextStake").value
+    );
+
+    const newMode = document.getElementById(
+        "nextPaymentMode"
+    ).value;
+
+    saveState();
+
+    players.forEach(player => {
+        player.points = START_POINTS;
+        player.result = null;
+    });
+
+    stake = newStake;
+    paymentMode = newMode;
+
+    match++;
+    round = 1;
+    multiplier = 1;
+
+    dealerIndex = (dealerIndex + 1) % players.length;
+
+    gameOver = false;
+    gameMode = "normal";
+    mulatschakPlayer = 0;
+    mulatschakSuccess = null;
+
+    renderGame();
+}
+
+// ========================================
+// ZUSTAND SPEICHERN
+// ========================================
+
+function getState() {
+    return JSON.parse(JSON.stringify({
+        players,
+        multiplier,
+        round,
+        match,
+        dealerIndex,
+        gameOver,
+        gameMode,
+        mulatschakPlayer,
+        mulatschakSuccess,
+        stake,
+        paymentMode,
+        matchHistory
+    }));
+}
+
+function restoreState(state) {
+    players = state.players;
+    multiplier = state.multiplier;
+    round = state.round;
+    match = state.match;
+    dealerIndex = state.dealerIndex;
+    gameOver = state.gameOver;
+    gameMode = state.gameMode;
+    mulatschakPlayer = state.mulatschakPlayer;
+    mulatschakSuccess = state.mulatschakSuccess;
+    stake = state.stake;
+    paymentMode = state.paymentMode;
+    matchHistory = state.matchHistory;
+}
+
+function saveState() {
+    history.push(getState());
+}
+
+function undo() {
+    if (history.length === 0) {
+        return;
+    }
+
+    restoreState(history.pop());
+
+    renderGame();
+}
+
+// ========================================
+// AUTOMATISCHE SPEICHERUNG
+// ========================================
+
+let storageError = false;
+
+function saveGame() {
+    if (players.length === 0) {
+        return;
+    }
+
+    try {
+        localStorage.setItem(
+            SAVE_KEY,
+            JSON.stringify({
+                state: getState(),
+                history
+            })
+        );
+
+        storageError = false;
+
+    } catch (error) {
+        storageError = true;
+        console.error("Speichern fehlgeschlagen", error);
+    }
+}
+
+function loadGame() {
+    try {
+        const saved = localStorage.getItem(SAVE_KEY);
+
+        if (!saved) {
+            return false;
+        }
+
+        const data = JSON.parse(saved);
+
+        if (
+            !Array.isArray(data.state?.players) ||
+            data.state.players.length < 3
+        ) {
+            return false;
+        }
+
+        restoreState(data.state);
+        history = data.history || [];
+
+        setup.hidden = true;
+        settlement.hidden = true;
+        game.hidden = false;
+
+        renderGame();
+
+        return true;
+
+    } catch (error) {
+        console.error("Spielstand konnte nicht geladen werden", error);
+        return false;
+    }
+}
+
+// ========================================
+// HILFSFUNKTIONEN FÜR BUTTONS
+// ========================================
+
+function createButton(label, action, className = "") {
     const button = document.createElement("button");
 
-    button.className = "result-button";
+    button.textContent = label;
+    button.className = className;
 
+    button.addEventListener("click", action);
+
+    return button;
+}
+
+function createResultButton(player, label, value) {
     const change = value * multiplier;
     const sign = change > 0 ? "+" : "";
 
-    button.textContent = `${label} (${sign}${change})`;
+    const button = createButton(
+        `${label} (${sign}${change})`,
+        () => {
+            saveState();
+
+            player.result = player.result === value
+                ? null : value;
+
+            renderGame();
+        },
+        "result-button"
+    );
 
     if (player.result === value) {
         button.classList.add("selected");
     }
 
-    button.addEventListener("click", () => {
-        player.result = player.result === value
-            ? null : value;
-
-        renderGame();
-    });
-
     return button;
 }
 
-// Spielstand anzeigen
+// ========================================
+// SPIELSTAND ANZEIGEN
+// ========================================
 
 function renderGame() {
+    game.hidden = false;
+    settlement.hidden = true;
+
     game.innerHTML = `
         <h2>Spielstand</h2>
 
-        <p>Runde ${round}</p>
+        <div class="session-info">
+            <span>Partie ${match} · Runde ${round}</span>
+            <span>${stake} ct / Punkt</span>
+        </div>
+
+        <p class="payment-info">
+            ${paymentMode === "winner"
+                ? "Nur Gewinner auszahlen"
+                : "Jeder zahlt jeden aus"}
+        </p>
 
         <div class="multiplier-controls">
             <button id="decreaseMultiplier">÷2</button>
@@ -274,6 +514,7 @@ function renderGame() {
         <div id="mulatschakOptions"></div>
         <div id="scoreboard"></div>
         <div id="gameActions"></div>
+        <p id="saveStatus" class="save-status"></p>
     `;
 
     const scoreboard = document.getElementById("scoreboard");
@@ -304,7 +545,7 @@ function renderGame() {
         renderGame();
     });
 
-    // Spielmodus auswählen
+    // Spielmodus
 
     const normalButton = document.getElementById("normalMode");
     const mulatschakButton = document.getElementById("mulatschakMode");
@@ -319,23 +560,28 @@ function renderGame() {
     }
 
     normalButton.addEventListener("click", () => {
+        if (gameMode === "normal") return;
+
+        saveState();
         gameMode = "normal";
         renderGame();
     });
 
     mulatschakButton.addEventListener("click", () => {
+        if (gameMode === "mulatschak") return;
+
+        saveState();
         gameMode = "mulatschak";
         mulatschakSuccess = null;
+
         renderGame();
     });
-
-    // Mulatschak-Einstellungen anzeigen
 
     if (gameMode === "mulatschak" && !gameOver) {
         renderMulatschakOptions();
     }
 
-    // Spieler anzeigen
+    // Spieler
 
     players.forEach((player, index) => {
         const card = document.createElement("div");
@@ -344,36 +590,56 @@ function renderGame() {
         const header = document.createElement("div");
         header.className = "player-header";
 
+        const identity = document.createElement("div");
+        identity.className = "player-identity";
+
         const name = document.createElement("span");
         name.textContent = player.name;
-
-        // Geber markieren
 
         if (index === dealerIndex && !gameOver) {
             card.classList.add("dealer");
             name.textContent = "➜ " + player.name;
         }
 
-        // Aktueller Punktestand
+        // Geldsaldo
+
+        const balance = document.createElement("div");
+
+        balance.className = "player-balance";
+
+        balance.textContent = formatMoney(
+            player.balance,
+            true
+        );
+
+        if (player.balance > 0) {
+            balance.classList.add("positive");
+        } else if (player.balance < 0) {
+            balance.classList.add("negative");
+        }
+
+        identity.append(name, balance);
+
+        // Punkte
 
         const points = document.createElement("strong");
         points.textContent = player.points;
 
-        // Zusätzliche Strafpunkte
+        // Geberfehler
 
-        const penaltyButton = document.createElement("button");
+        const penaltyButton = createButton(
+            `+${multiplier}`,
+            () => {
+                saveState();
+                player.points += multiplier;
+                renderGame();
+            },
+            "penalty-button"
+        );
 
-        penaltyButton.className = "penalty-button";
-        penaltyButton.textContent = `+${multiplier}`;
         penaltyButton.disabled = gameOver;
 
-        penaltyButton.addEventListener("click", () => {
-            saveState();
-            player.points += multiplier;
-            renderGame();
-        });
-
-        header.append(name, points, penaltyButton);
+        header.append(identity, points, penaltyButton);
         card.appendChild(header);
 
         // Rundenergebnisse
@@ -390,8 +656,6 @@ function renderGame() {
 
             card.appendChild(results);
 
-            // Stichbuttons
-
             const tricks = document.createElement("div");
             tricks.className = "trick-buttons";
 
@@ -404,7 +668,7 @@ function renderGame() {
             card.appendChild(tricks);
         }
 
-        // Vorschau des neuen Punktestands
+        // Punktevorschau
 
         const hasResult = gameMode === "normal"
             ? player.result !== null
@@ -433,8 +697,6 @@ function renderGame() {
             card.appendChild(preview);
         }
 
-        // Gewinner markieren
-
         if (gameOver && player.points === 0) {
             card.classList.add("winner");
         }
@@ -442,65 +704,64 @@ function renderGame() {
         scoreboard.appendChild(card);
     });
 
-    // Runde abschließen oder Gewinner anzeigen
+    // Aktionsbuttons
 
     if (!gameOver) {
-        const finishButton = document.createElement("button");
+        const finishButton = createButton(
+            "Runde abschließen",
+            finishRound
+        );
 
-        finishButton.textContent = "Runde abschließen";
         finishButton.disabled = !roundIsReady();
 
-        finishButton.addEventListener("click", finishRound);
-
         gameActions.appendChild(finishButton);
+
     } else {
-        const winners = players
-            .filter(player => player.points === 0)
-            .map(player => player.name);
-
-        const message = document.createElement("div");
-        message.className = "winner-message";
-
-        message.textContent =
-            `🏆 ${winners.join(" & ")} ${
-                winners.length === 1 ? "gewinnt!" : "gewinnen!"
-            }`;
-
-        gameActions.appendChild(message);
+        renderMatchEnd(gameActions);
     }
 
-    // Rückgängig-Button
+    const undoButton = createButton(
+        "↶ Rückgängig",
+        undo,
+        "secondary-button"
+    );
 
-    const undoButton = document.createElement("button");
-
-    undoButton.textContent = "↶ Rückgängig";
-    undoButton.className = "secondary-button";
     undoButton.disabled = history.length === 0;
-
-    undoButton.addEventListener("click", undo);
 
     gameActions.appendChild(undoButton);
 
-    // Neues Spiel
+    gameActions.appendChild(
+        createButton(
+            "Partienverlauf",
+            showMatchHistory,
+            "secondary-button"
+        )
+    );
 
-    if (gameOver) {
-        const restartButton = document.createElement("button");
+    gameActions.appendChild(
+        createButton(
+            "Auszahlen",
+            showSettlement,
+            "secondary-button"
+        )
+    );
 
-        restartButton.textContent = "Neues Spiel";
+    saveGame();
 
-        restartButton.addEventListener("click", () => {
-            game.hidden = true;
-            setup.hidden = false;
-        });
-
-        gameActions.appendChild(restartButton);
-    }
+    document.getElementById("saveStatus").textContent =
+        storageError
+            ? "⚠ Spielstand konnte nicht gespeichert werden."
+            : "✓ Spielstand automatisch gespeichert";
 }
 
-// Mulatschak-Einstellungen
+// ========================================
+// MULATSCHAK
+// ========================================
 
 function renderMulatschakOptions() {
-    const container = document.getElementById("mulatschakOptions");
+    const container = document.getElementById(
+        "mulatschakOptions"
+    );
 
     const label = document.createElement("label");
     label.textContent = "Wer spielt Mulatschak?";
@@ -519,15 +780,30 @@ function renderMulatschakOptions() {
     select.value = String(mulatschakPlayer);
 
     select.addEventListener("change", () => {
+        saveState();
+
         mulatschakPlayer = Number(select.value);
+
         renderGame();
     });
 
-    const successButton = document.createElement("button");
-    successButton.textContent = "Geschafft";
+    const successButton = createButton(
+        "Geschafft",
+        () => {
+            saveState();
+            mulatschakSuccess = true;
+            renderGame();
+        }
+    );
 
-    const failedButton = document.createElement("button");
-    failedButton.textContent = "Verloren";
+    const failedButton = createButton(
+        "Verloren",
+        () => {
+            saveState();
+            mulatschakSuccess = false;
+            renderGame();
+        }
+    );
 
     if (mulatschakSuccess === true) {
         successButton.classList.add("selected");
@@ -537,16 +813,6 @@ function renderMulatschakOptions() {
         failedButton.classList.add("selected");
     }
 
-    successButton.addEventListener("click", () => {
-        mulatschakSuccess = true;
-        renderGame();
-    });
-
-    failedButton.addEventListener("click", () => {
-        mulatschakSuccess = false;
-        renderGame();
-    });
-
     const buttons = document.createElement("div");
     buttons.className = "game-mode";
 
@@ -555,12 +821,335 @@ function renderMulatschakOptions() {
     container.append(label, select, buttons);
 }
 
-// Event Listener
+// ========================================
+// PARTIE BEENDET
+// ========================================
+
+function renderMatchEnd(container) {
+    const winners = players
+        .filter(player => player.points === 0)
+        .map(player => player.name);
+
+    const message = document.createElement("div");
+    message.className = "winner-message";
+
+    message.textContent =
+        `🏆 ${winners.join(" & ")} ${
+            winners.length === 1 ? "gewinnt!" : "gewinnen!"
+        }`;
+
+    container.appendChild(message);
+
+    const lastMatch = matchHistory[matchHistory.length - 1];
+
+    if (lastMatch) {
+        const summary = document.createElement("div");
+        summary.className = "match-summary";
+
+        const title = document.createElement("h3");
+        title.textContent = "Partieabrechnung";
+
+        summary.appendChild(title);
+
+        lastMatch.players.forEach(player => {
+            summary.appendChild(
+                createBalanceRow(player.name, player.change)
+            );
+        });
+
+        container.appendChild(summary);
+    }
+
+    const settings = document.createElement("div");
+
+    settings.innerHTML = `
+        <h3>Nächste Partie</h3>
+
+        <label for="nextStake">Einsatz pro Punkt</label>
+        <select id="nextStake">
+            <option value="0">Ohne Geld</option>
+            <option value="1">1 Cent</option>
+            <option value="2">2 Cent</option>
+            <option value="5">5 Cent</option>
+            <option value="10">10 Cent</option>
+            <option value="20">20 Cent</option>
+        </select>
+
+        <label for="nextPaymentMode">Abrechnung</label>
+        <select id="nextPaymentMode">
+            <option value="winner">Nur Gewinner</option>
+            <option value="all">Jeder zahlt jeden aus</option>
+        </select>
+    `;
+
+    container.appendChild(settings);
+
+    document.getElementById("nextStake").value =
+        String(stake);
+
+    document.getElementById("nextPaymentMode").value =
+        paymentMode;
+
+    container.appendChild(
+        createButton("Nächste Partie starten", nextMatch)
+    );
+}
+
+// ========================================
+// GELDSALDEN ANZEIGEN
+// ========================================
+
+function createBalanceRow(name, amount) {
+    const row = document.createElement("div");
+    row.className = "balance-row";
+
+    const nameElement = document.createElement("span");
+    nameElement.textContent = name;
+
+    const value = document.createElement("strong");
+
+    value.textContent = formatMoney(amount, true);
+
+    if (amount > 0) {
+        value.classList.add("positive");
+    } else if (amount < 0) {
+        value.classList.add("negative");
+    }
+
+    row.append(nameElement, value);
+
+    return row;
+}
+
+// ========================================
+// AUSZAHLUNGEN ZUSAMMENFASSEN
+// ========================================
+
+function calculateSettlement() {
+    const debtors = [];
+    const creditors = [];
+
+    players.forEach(player => {
+        if (player.balance < 0) {
+            debtors.push({
+                name: player.name,
+                amount: -player.balance
+            });
+        }
+
+        if (player.balance > 0) {
+            creditors.push({
+                name: player.name,
+                amount: player.balance
+            });
+        }
+    });
+
+    const transactions = [];
+
+    let i = 0;
+    let j = 0;
+
+    while (i < debtors.length && j < creditors.length) {
+        const debtor = debtors[i];
+        const creditor = creditors[j];
+
+        const amount = Math.min(
+            debtor.amount,
+            creditor.amount
+        );
+
+        transactions.push({
+            from: debtor.name,
+            to: creditor.name,
+            amount
+        });
+
+        debtor.amount -= amount;
+        creditor.amount -= amount;
+
+        if (debtor.amount === 0) i++;
+        if (creditor.amount === 0) j++;
+    }
+
+    return transactions;
+}
+
+// ========================================
+// AUSZAHLUNGSÜBERSICHT
+// ========================================
+
+function showSettlement() {
+    game.hidden = true;
+    settlement.hidden = false;
+
+    settlement.innerHTML = `
+        <h2>Auszahlung</h2>
+        <p>${matchHistory.length} abgeschlossene Partien</p>
+        <h3>Gesamtsalden</h3>
+    `;
+
+    players.forEach(player => {
+        settlement.appendChild(
+            createBalanceRow(player.name, player.balance)
+        );
+    });
+
+    const title = document.createElement("h3");
+    title.textContent = "Wer zahlt wem?";
+
+    settlement.appendChild(title);
+
+    const transactions = calculateSettlement();
+
+    if (transactions.length === 0) {
+        const message = document.createElement("p");
+        message.textContent = "Keine offenen Zahlungen.";
+
+        settlement.appendChild(message);
+    }
+
+    transactions.forEach(transaction => {
+        const row = document.createElement("div");
+        row.className = "balance-row";
+
+        const names = document.createElement("span");
+
+        names.textContent =
+            `${transaction.from} → ${transaction.to}`;
+
+        const amount = document.createElement("strong");
+
+        amount.textContent = formatMoney(transaction.amount);
+
+        row.append(names, amount);
+
+        settlement.appendChild(row);
+    });
+
+    if (!gameOver) {
+        const notice = document.createElement("p");
+
+        notice.textContent =
+            "Die laufende Partie ist noch nicht abgerechnet.";
+
+        notice.className = "payment-info";
+
+        settlement.appendChild(notice);
+    }
+
+    settlement.appendChild(
+        createButton(
+            "Zurück zum Spiel",
+            renderGame,
+            "secondary-button"
+        )
+    );
+
+    settlement.appendChild(
+        createButton(
+            "Spiel abschließen",
+            endSession
+        )
+    );
+}
+
+// ========================================
+// PARTIENVERLAUF
+// ========================================
+
+function showMatchHistory() {
+    game.hidden = true;
+    settlement.hidden = false;
+
+    settlement.innerHTML = `
+        <h2>Partienverlauf</h2>
+        <p>${matchHistory.length} abgeschlossene Partien</p>
+    `;
+
+    [...matchHistory].reverse().forEach(entry => {
+        const card = document.createElement("div");
+        card.className = "match-summary";
+
+        const title = document.createElement("h3");
+
+        title.textContent =
+            `Partie ${entry.match} · ${entry.stake} ct`;
+
+        card.appendChild(title);
+
+        const mode = document.createElement("p");
+
+        mode.textContent = entry.paymentMode === "winner"
+            ? "Nur Gewinner"
+            : "Jeder zahlt jeden aus";
+
+        card.appendChild(mode);
+
+        entry.players.forEach(player => {
+            card.appendChild(
+                createBalanceRow(
+                    `${player.name} (${player.points} P.)`,
+                    player.change
+                )
+            );
+        });
+
+        settlement.appendChild(card);
+    });
+
+    settlement.appendChild(
+        createButton(
+            "Zurück zum Spiel",
+            renderGame,
+            "secondary-button"
+        )
+    );
+}
+
+// ========================================
+// SPIELABEND ABSCHLIESSEN
+// ========================================
+
+function endSession() {
+    const message = gameOver
+        ? "Sind alle Beträge ausgezahlt? Das Spiel wird gelöscht."
+        : "Die laufende Partie wird verworfen. Sind die bisherigen Beträge ausgezahlt?";
+
+    if (!confirm(message)) {
+        return;
+    }
+
+    try {
+        localStorage.removeItem(SAVE_KEY);
+    } catch (error) {
+        alert("Das gespeicherte Spiel konnte nicht gelöscht werden.");
+        return;
+    }
+
+    players = [];
+    history = [];
+    matchHistory = [];
+
+    game.hidden = true;
+    settlement.hidden = true;
+    setup.hidden = false;
+}
+
+// ========================================
+// EVENT LISTENER
+// ========================================
 
 playerCount.addEventListener("change", createPlayerInputs);
+
 playerNames.addEventListener("input", updateDealerOptions);
+
 startGame.addEventListener("click", initializeGame);
 
-// Beim Öffnen der App ausführen
+// ========================================
+// APP STARTEN
+// ========================================
 
 createPlayerInputs();
+
+loadGame();
