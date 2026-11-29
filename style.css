@@ -127,3 +127,188 @@ button:disabled {
     margin-left: 12px;
 }
 
+
+/* Multiplikator */
+
+.multiplier-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background-color: var(--background);
+    border-radius: 12px;
+}
+
+.multiplier-controls button {
+    width: 65px;
+}
+
+.multiplier-controls strong {
+    font-size: 32px;
+    color: var(--accent);
+}
+
+/* Geberanzeige */
+
+.player-card.dealer {
+    border: 2px solid var(--accent);
+}
+
+.player-card.dealer span {
+    color: var(--accent);
+}
+
+.player-card span {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Zusätzliche Strafpunkte */
+
+.penalty-button {
+    width: auto;
+    min-width: 48px;
+    margin-left: 12px;
+    padding: 10px;
+    background-color: #402525;
+    color: #ff8585;
+    border: 1px solid #794040;
+}
+
+
+
+/* Erweiterte Spielerkarten */
+
+.player-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.player-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.player-header span {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Ergebnisbuttons */
+
+.result-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.trick-buttons {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.result-button {
+    padding: 12px 3px;
+    font-size: 12px;
+    background-color: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    overflow-wrap: anywhere;
+}
+
+/* Spielmodus */
+
+.game-mode {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.game-mode button {
+    background-color: var(--background);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+/* Ausgewählte Buttons */
+
+button.selected {
+    background-color: var(--accent);
+    color: var(--background);
+    border-color: var(--accent);
+}
+
+/* Punktevorschau */
+
+.points-preview {
+    text-align: right;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.positive {
+    color: var(--accent);
+}
+
+.negative {
+    color: #ff8585;
+}
+
+/* Aktionsbuttons */
+
+#gameActions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.secondary-button {
+    background-color: var(--background);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+}
+
+/* Gewinner */
+
+.player-card.winner {
+    border: 2px solid #ffd700;
+}
+
+.player-card.winner strong {
+    color: #ffd700;
+}
+
+.winner-message {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffd700;
+    padding: 20px;
+}
+
+/* Kleine Handybildschirme */
+
+@media (max-width: 400px) {
+    body {
+        padding: 10px;
+    }
+
+    section {
+        padding: 14px;
+    }
+
+    .player-card {
+        padding: 12px;
+    }
+}
+
+
