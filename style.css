@@ -672,3 +672,68 @@ a.game-tile:active {
     white-space: nowrap;
 }
 
+
+/* ========================================
+   EMMA TREIBEN
+   ======================================== */
+
+.emma-player {
+    gap: 10px;
+}
+
+/* Manuelle Punkteingabe */
+
+.emma-points-input {
+    margin-bottom: 0;
+    padding: 12px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.emma-points-input:disabled {
+    opacity: 0.3;
+    background-color: var(--card);
+    cursor: not-allowed;
+}
+
+.emma-points-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+/* Kartenpunkte-Kontrolle */
+
+.emma-total {
+    text-align: center;
+    padding: 12px;
+    margin-top: 15px;
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* Größere Punktestände */
+
+.emma-player .player-header strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Einstellungen */
+
+#fixedPenaltySettings[hidden] {
+    display: none;
+}
+
+#emmaMode {
+    margin-bottom: 15px;
+}
+
+#setup h3 {
+    margin-top: 25px;
+    color: var(--accent);
+}
+

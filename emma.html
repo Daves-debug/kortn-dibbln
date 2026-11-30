@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Emma treiben – SG Vulkanland</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#101713">
+
+    <link rel="apple-touch-icon"
+          href="icons/icon-192.png">
+
+    <script src="emma.js" defer></script>
+</head>
+
+<body>
+
+    <header>
+        <h1>Emma treiben</h1>
+        <p>3–8 Spieler</p>
+    </header>
+
+    <main>
+
+        <a href="./index.html" class="home-back">
+            ← Zur Spielauswahl
+        </a>
+
+        <section id="setup">
+
+            <h2>Neue Partie </h2>
+
+            <label for="playerCount">Spieleranzahl</label>
+
+            <select id="playerCount">
+                <option value="3">3 Spieler</option>
+                <option value="4" selected>4 Spieler</option>
+                <option value="5">5 Spieler</option>
+                <option value="6">6 Spieler</option>
+                <option value="7">7 Spieler</option>
+                <option value="8">8 Spieler</option>
+            </select>
+
+            <div id="playerNames"></div>
+
+            <label for="firstDealer">Wer gibt zuerst?</label>
+            <select id="firstDealer"></select>
+
+            <label for="stake">Einsatz pro Punkt</label>
+
+            <select id="stake">
+                <option value="0">Ohne Geld</option>
+                <option value="1">1 Cent</option>
+                <option value="2">2 Cent</option>
+                <option value="5">5 Cent</option>
+                <option value="10">10 Cent</option>
+            </select>
+
+            <h3>Spielregeln</h3>
+
+            <label for="maxPoints">
+                Maximale Kartenpunkte pro Runde
+            </label>
+
+            <input id="maxPoints" type="number"
+                   min="1" step="1" value="90">
+
+            <label for="targetPoints">
+                Bis wie viele Punkte spielen wir?
+            </label>
+
+            <input id="targetPoints" type="number"
+                   min="1" step="1" value="500">
+
+            <label for="noTrickPenalty">Kein Stich</label>
+
+            <select id="noTrickPenalty">
+                <option value="5">−5 Punkte</option>
+                <option value="10">−10 Punkte</option>
+            </select>
+
+            <label for="allTricksMode">
+                Ein Spieler macht alle Stiche
+            </label>
+
+            <select id="allTricksMode">
+                <option value="minus">
+                    Spieler schreibt runter
+                </option>
+
+                <option value="plus">
+                    Alle anderen schreiben rauf
+                </option>
+            </select>
+
+            <h3>Fehler und Strafpunkte</h3>
+
+            <label for="penaltyMode">Strafpunktregel</label>
+
+            <select id="penaltyMode">
+                <option value="progressive">
+                    Steigend: 5, 10, 15, 20 ...
+                </option>
+
+                <option value="fixed">
+                    Fixe Strafpunkte
+                </option>
+            </select>
+
+            <div id="fixedPenaltySettings" hidden>
+
+                <label for="fixedPenalty">
+                    Strafpunkte pro Fehler
+                </label>
+
+                <select id="fixedPenalty">
+                    <option value="5">+5 Punkte</option>
+                    <option value="10">+10 Punkte</option>
+                    <option value="15">+15 Punkte</option>
+                </select>
+
+            </div>
+
+            <button id="startGame">
+                Partie starten
+            </button>
+
+        </section>
+
+        <section id="game" hidden></section>
+
+        <section id="settlement" hidden></section>
+
+    </main>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker
+                    .register("./sw.js")
+                    .catch(console.error);
+            });
+        }
+    </script>
+
+</body>
+</html>

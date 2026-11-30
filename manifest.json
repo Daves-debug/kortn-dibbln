@@ -2,7 +2,7 @@
 {
     "id": "./",
     "name": "Kortn dibbln",
-    "short_name": "Korten",
+    "short_name": "Korten dibbln",
     "description": "Kortn Schreiber",
     "lang": "de-AT",
     "start_url": "./index.html",
