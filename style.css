@@ -737,3 +737,15 @@ a.game-tile:active {
     color: var(--accent);
 }
 
+
+/* Kartenspiel-Icons auf dem Homebildschirm */
+
+.game-icon {
+    width: 65px;
+    height: 65px;
+
+    object-fit: contain;
+    flex-shrink: 0;
+
+    border-radius: 12px;
+}

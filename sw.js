@@ -2,7 +2,7 @@
 // Version des App-Caches
 
 
-const CACHE_NAME = "mulatschak-v5";
+const CACHE_NAME = "mulatschak-v6";
 
 const APP_FILES = [
     "./",
@@ -15,8 +15,13 @@ const APP_FILES = [
     "./schnapsen.js",
     "./emma.js",
     "./manifest.json",
+
     "./icons/icon-192.png",
-    "./icons/icon-512.png"
+    "./icons/icon-512.png",
+
+    "./icons/mulatschak-icon-192.png",
+    "./icons/schnapsen-icon-192.png",
+    "./icons/emmatreiben-icon-192.png"
 ];
 
 // Service Worker installieren
