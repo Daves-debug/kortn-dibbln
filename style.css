@@ -1302,3 +1302,129 @@ button.selected,
 .background-option.selected {
     color: var(--accent);
 }
+
+
+/* ========================================
+   APP-VERSION
+   ======================================== */
+
+.app-version {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+    margin-top: 8px;
+}
+
+.app-information .app-version {
+    font-size: 15px;
+    margin-bottom: 15px;
+}
+
+/* ========================================
+   UPDATE-BENACHRICHTIGUNG
+   ======================================== */
+
+.update-notice {
+    position: fixed;
+
+    bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    width: calc(100% - 30px);
+    max-width: 430px;
+
+    box-sizing: border-box;
+
+    padding: 20px;
+
+    background-color: var(--card);
+    color: var(--text);
+
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+
+    box-shadow: 0 8px 35px rgba(0, 0, 0, 0.45);
+
+    z-index: 9999;
+
+    animation: update-slide-in 0.3s ease-out;
+}
+
+.update-notice-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    color: var(--accent);
+    font-size: 18px;
+}
+
+.update-icon {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.update-notice p {
+    margin: 12px 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.update-notice small {
+    display: block;
+
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+
+    margin-bottom: 15px;
+}
+
+.update-notice button {
+    margin-top: 8px;
+}
+
+#installUpdate {
+    background-color: var(--accent);
+    color: var(--button-text);
+}
+
+#updateStatus {
+    color: var(--accent);
+}
+
+/* ========================================
+   UPDATE-ANIMATION
+   ======================================== */
+
+@keyframes update-slide-in {
+
+    from {
+        opacity: 0;
+
+        transform:
+            translateX(-50%)
+            translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+
+        transform:
+            translateX(-50%)
+            translateY(0);
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .update-notice {
+        animation: none;
+    }
+
+}
+

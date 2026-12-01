@@ -19,6 +19,7 @@
           href="icons/icon-192.png">
 
     <script src="theme.js" defer></script>
+    <script src="update.js" defer></script>
     <script src="players.js" defer></script>
     <script src="settings.js" defer></script>
 
@@ -328,17 +329,36 @@
 
         </div>
 
+        <!-- APP-INFORMATIONEN UND UPDATES -->
+
+        <section class="app-information">
+
+            <h2>App-Informationen</h2>
+
+            <p class="settings-description">
+                Kortn Dibbln · SG Vulkanland
+            </p>
+
+            <p class="app-version">
+                Version …
+            </p>
+
+            <button id="checkUpdate"
+                    class="secondary-button"
+                    type="button">
+
+                ↻ Nach Updates suchen
+
+            </button>
+
+            <p id="updateStatus"
+            class="settings-message"
+            role="status"></p>
+
+        </section>
+
     </main>
 
-    <script>
-        if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker
-                    .register("./sw.js")
-                    .catch(console.error);
-            });
-        }
-    </script>
 
 </body>
 </html>

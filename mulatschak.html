@@ -9,6 +9,7 @@
 
     <link rel="stylesheet" href="style.css">
     <script src="theme.js" defer></script>
+    <script src="update.js" defer></script>
     <script src="players.js" defer></script>
     <script src="mulatschak.js" defer></script>
     <link rel="manifest" href="manifest.json">
@@ -78,20 +79,6 @@
 
     </main>
 
-    <script>
-        if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker
-                    .register("./sw.js")
-                    .then(() => {
-                        console.log("Service Worker registriert");
-                    })
-                    .catch(error => {
-                        console.error("Service Worker Fehler:", error);
-                    });
-            });
-        }
-    </script>
 
 </body>
 </html>

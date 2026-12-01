@@ -17,6 +17,7 @@
           href="icons/icon-192.png">
 
     <script src="theme.js" defer></script>
+    <script src="update.js" defer></script>
     <script src="players.js" defer></script>
     <script src="schnapsen.js" defer></script>
 </head>
@@ -71,15 +72,6 @@
 
     </main>
 
-    <script>
-        if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker
-                    .register("./sw.js")
-                    .catch(console.error);
-            });
-        }
-    </script>
 
 </body>
 </html>

@@ -1,8 +1,15 @@
 
-// Version des App-Caches
+// ========================================
+// APP-VERSION
+// ========================================
 
+const APP_VERSION = "1.0.1";
 
-const CACHE_NAME = "mulatschak-v13";
+const CACHE_NAME = `kortn-dibbln-${APP_VERSION}`;
+
+// ========================================
+// OFFLINE-DATEIEN
+// ========================================
 
 const APP_FILES = [
     "./",
@@ -10,89 +17,163 @@ const APP_FILES = [
     "./mulatschak.html",
     "./schnapsen.html",
     "./emma.html",
+    "./settings.html",
+
     "./style.css",
+
     "./mulatschak.js",
     "./schnapsen.js",
     "./emma.js",
-    "./manifest.json",
-    "./settings.html",
     "./settings.js",
     "./players.js",
     "./theme.js",
+    "./update.js",
 
-    "./icons/sgv-hintergrund-icon.png",
+    "./manifest.json",
+
     "./icons/icon-192.png",
     "./icons/icon-512.png",
 
     "./icons/mulatschak-icon-192.png",
     "./icons/schnapsen-icon-192.png",
-    "./icons/emmatreiben-icon-192.png"
+    "./icons/emmatreiben-icon-192.png",
+    "./icons/sgv-hintergrund-icon.png"
 ];
 
-// Service Worker installieren
+// ========================================
+// SERVICE WORKER INSTALLIEREN
+// ========================================
 
 self.addEventListener("install", event => {
+
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(APP_FILES))
+            .then(cache => {
+                return cache.addAll(
+                    APP_FILES.map(file =>
+                        new Request(file, {
+                            cache: "reload"
+                        })
+                    )
+                );
+            })
     );
 
-    self.skipWaiting();
+    // Kein automatisches skipWaiting!
+    // Der Benutzer entscheidet über das Update.
+
 });
 
-// Alte Cache-Versionen entfernen
+// ========================================
+// SERVICE WORKER AKTIVIEREN
+// ========================================
 
 self.addEventListener("activate", event => {
+
     event.waitUntil(
-        caches.keys().then(keys => {
-            return Promise.all(
-                keys
-                    .filter(key =>
-                        key.startsWith("mulatschak-") &&
-                        key !== CACHE_NAME
-                    )
-                    .map(key => caches.delete(key))
-            );
-        }).then(() => self.clients.claim())
+        caches.keys()
+            .then(cacheNames => {
+
+                return Promise.all(
+                    cacheNames
+                        .filter(name => {
+                            return (
+                                name.startsWith("kortn-dibbln-") ||
+                                name.startsWith("mulatschak-")
+                            ) && name !== CACHE_NAME;
+                        })
+                        .map(name => caches.delete(name))
+                );
+
+            })
+            .then(() => self.clients.claim())
     );
+
 });
 
-// Dateien online oder offline laden
+// ========================================
+// NACHRICHTEN VON DER APP
+// ========================================
+
+self.addEventListener("message", event => {
+
+    if (event.data?.type === "SKIP_WAITING") {
+
+        event.waitUntil(self.skipWaiting());
+
+    }
+
+    if (event.data?.type === "GET_VERSION") {
+
+        event.ports[0]?.postMessage({
+            version: APP_VERSION
+        });
+
+    }
+
+});
+
+// ========================================
+// DATEIEN LADEN
+// ========================================
 
 self.addEventListener("fetch", event => {
-    if (
-        event.request.method !== "GET" ||
-        new URL(event.request.url).origin !== self.location.origin
-    ) {
+
+    if (event.request.method !== "GET") {
+        return;
+    }
+
+    const url = new URL(event.request.url);
+
+    if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    if (!url.href.startsWith(self.registration.scope)) {
         return;
     }
 
     event.respondWith(
-        fetch(event.request)
-            .then(response => {
-                if (response.ok) {
-                    const copy = response.clone();
 
-                    caches.open(CACHE_NAME)
-                        .then(cache => {
-                            cache.put(event.request, copy);
-                        });
-                }
+        caches.open(CACHE_NAME)
+            .then(async cache => {
 
-                return response;
-            })
-            .catch(async () => {
-                const cached = await caches.match(event.request);
+                // Installierte Version bevorzugen
+
+                const cached = await cache.match(
+                    event.request,
+                    { ignoreSearch: true }
+                );
 
                 if (cached) {
                     return cached;
                 }
 
-                if (event.request.mode === "navigate") {
-                    return caches.match("./index.html");
+                // Nicht gespeicherte Dateien online laden
+
+                try {
+                    const response = await fetch(
+                        event.request
+                    );
+
+                    return response;
+
+                } catch (error) {
+
+                    return new Response(
+                        "Diese Datei ist offline nicht verfügbar.",
+                        {
+                            status: 503,
+                            headers: {
+                                "Content-Type":
+                                    "text/plain; charset=utf-8"
+                            }
+                        }
+                    );
+
                 }
 
-                return Response.error();
             })
     );
+
 });

@@ -10,6 +10,7 @@
 
     <link rel="stylesheet" href="style.css">
     <script src="theme.js" defer></script>
+    <script src="update.js" defer></script>
     <link rel="manifest" href="manifest.json">
 
     <meta name="theme-color" content="#101713">
@@ -101,20 +102,17 @@
         </section>
 
         <footer class="home-footer">
+
             SG VULKANLAND · KARTENSPIELE
+
+            <div class="app-version">
+                Version …
+            </div>
+
         </footer>
 
     </main>
 
-    <script>
-        if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker
-                    .register("./sw.js")
-                    .catch(console.error);
-            });
-        }
-    </script>
 
 </body>
 </html>
