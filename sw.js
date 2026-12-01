@@ -11,7 +11,7 @@ const APP_FILES = [
     "./schnapsen.html",
     "./emma.html",
     "./style.css",
-    "./app.js",
+    "./mulatschak.js",
     "./schnapsen.js",
     "./emma.js",
     "./manifest.json",
