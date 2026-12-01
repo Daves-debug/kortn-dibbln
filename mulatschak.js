@@ -22,6 +22,7 @@ const SAVE_KEY = "mulatschak-session-v1";
 
 let players = [];
 let multiplier = 1;
+let automaticMultiplier = false;
 let round = 1;
 let match = 1;
 let dealerIndex = 0;
@@ -113,6 +114,7 @@ function initializeGame() {
     round = 1;
     match = 1;
     multiplier = 1;
+    automaticMultiplier = false;
     dealerIndex = Number(firstDealer.value);
 
     stake = Number(stakeInput.value);
@@ -330,6 +332,7 @@ function recordRound() {
 
 
 
+
 function finishRound() {
     if (gameOver || !roundIsReady()) {
         return;
@@ -360,11 +363,16 @@ function finishRound() {
         }
     }
 
+    // Spielzustand sichern
+
     saveState();
+
     // Runde protokollieren
+
     recordRound();
 
     // Punkte berechnen
+
     players.forEach((player, index) => {
         player.points = calculatePoints(
             player.points,
@@ -372,9 +380,13 @@ function finishRound() {
         );
     });
 
+    // Spielende überprüfen
+
     gameOver = players.some(
         player => player.points === 0
     );
+
+    // Mitgehpflicht für nächste Runde festlegen
 
     players.forEach(player => {
         player.mustPlay =
@@ -384,23 +396,39 @@ function finishRound() {
         player.result = null;
     });
 
+    // Spielmodus zurücksetzen
+
     gameMode = "normal";
     mulatschakSuccess = null;
 
+    // Partie abrechnen oder nächste Runde vorbereiten
+
     if (gameOver) {
         settleMatch();
+
     } else {
+        // Geber wechseln
+
         dealerIndex = (dealerIndex + 1) % players.length;
+
+        // Rundenzähler erhöhen
 
         round++;
 
-        multiplier = players.every(
-            player => player.points > 20
-        ) ? 2 : 1;
+        // Automatischen Multiplikator berechnen
+
+        automaticMultiplier = players.every(
+            player => player.points >= 20
+        );
+
+        multiplier = automaticMultiplier ? 2 : 1;
     }
+
+    // Spielstand aktualisieren
 
     renderGame();
 }
+
 
 
 // ========================================
@@ -434,6 +462,7 @@ function nextMatch() {
     match++;
     round = 1;
     multiplier = 1;
+    automaticMultiplier = false;
 
     dealerIndex = (dealerIndex + 1) % players.length;
 
@@ -453,6 +482,7 @@ function getState() {
     return JSON.parse(JSON.stringify({
         players,
         multiplier,
+        automaticMultiplier,
         round,
         match,
         dealerIndex,
@@ -471,6 +501,7 @@ function getState() {
 function restoreState(state) {
     players = state.players;
     multiplier = state.multiplier;
+    automaticMultiplier = state.automaticMultiplier ?? false;
     round = state.round;
     match = state.match;
     dealerIndex = state.dealerIndex;
@@ -686,6 +717,13 @@ function renderGame() {
             <strong>×${multiplier}</strong>
             <button id="increaseMultiplier">×2</button>
         </div>
+
+        ${automaticMultiplier && !gameOver ? `
+            <div class="multiplier-notice">
+                ⓘ Automatisch ×2 – alle Spieler hatten
+                zu Rundenbeginn mindestens 20 Punkte.
+            </div>
+        ` : ""}
 
         <div class="game-mode">
             <button id="normalMode">Normal</button>
