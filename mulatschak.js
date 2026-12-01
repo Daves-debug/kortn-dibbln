@@ -105,7 +105,8 @@ function initializeGame() {
             name: input.value.trim() || `Spieler ${i + 1}`,
             points: START_POINTS,
             balance: 0,
-            result: null
+            result: null,
+            mustPlay: false
         });
     }
 
@@ -348,6 +349,10 @@ function finishRound() {
     );
 
     players.forEach(player => {
+        player.mustPlay =
+            gameMode === "normal" &&
+            player.result === 1;
+
         player.result = null;
     });
 
@@ -550,6 +555,10 @@ function createResultButton(player, label, value) {
     const button = createButton(
         `${label} (${sign}${change})`,
         () => {
+            if (value === 1 && player.mustPlay) {
+                return;
+            }
+
             saveState();
 
             player.result = player.result === value
@@ -564,9 +573,15 @@ function createResultButton(player, label, value) {
         button.classList.add("selected");
     }
 
+    // Daheimbleiben bei Mitgehpflicht sperren
+
+    if (value === 1 && player.mustPlay) {
+        button.disabled = true;
+        button.title = "Dieser Spieler muss mitgehen!";
+    }
+
     return button;
 }
-
 // ========================================
 // SPIELSTAND ANZEIGEN
 // ========================================
@@ -707,7 +722,27 @@ function renderGame() {
             balance.classList.add("negative");
         }
 
-        identity.append(name, balance);
+        if (player.mustPlay && !gameOver) {
+            const indicator = document.createElement("span");
+
+            indicator.className = "must-play-dot";
+            indicator.title = "Mitgehpflicht";
+
+            name.appendChild(indicator);
+        }
+
+        identity.append(name);
+
+        if (player.mustPlay && !gameOver) {
+            const notice = document.createElement("div");
+
+            notice.className = "must-play-notice";
+            notice.textContent = "Mitgehpflicht";
+
+            identity.appendChild(notice);
+        }
+
+        identity.appendChild(balance);
 
         // Punkte
 

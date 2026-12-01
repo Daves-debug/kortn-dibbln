@@ -749,3 +749,29 @@ a.game-tile:active {
 
     border-radius: 12px;
 }
+
+/* ========================================
+   MULATSCHAK MITGEHPFLICHT
+   ======================================== */
+
+.player-identity .must-play-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-left: 8px;
+    background-color: #ff6262;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+.must-play-notice {
+    color: #ff8585;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+.result-button:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+}
