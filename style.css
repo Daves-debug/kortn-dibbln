@@ -775,3 +775,24 @@ a.game-tile:active {
     opacity: 0.25;
     cursor: not-allowed;
 }
+
+/* ========================================
+   MULATSCHAK NACHHEBEVERBOT
+   ======================================== */
+
+.player-identity .no-draw-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-left: 6px;
+    background-color: #ffb347;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+.no-draw-notice {
+    color: #ffb347;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 4px;
+}

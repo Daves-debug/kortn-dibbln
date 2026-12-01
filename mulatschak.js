@@ -163,7 +163,11 @@ function roundIsReady() {
         return mulatschakSuccess !== null;
     }
 
-    return players.every(player => player.result !== null);
+    return players.every(player => player.result !== null)
+        && getUsedTricks() <= 5
+        && players.every(player =>
+            !mustPlayerPlay(player) || player.result !== 1
+        );
 }
 
 // ========================================
@@ -331,8 +335,32 @@ function finishRound() {
         return;
     }
 
-    saveState();
+    // Stichanzahl kontrollieren
 
+    if (gameMode === "normal") {
+        const usedTricks = getUsedTricks();
+
+        const hasLostBid = players.some(
+            player => player.result === 10
+        );
+
+        if (usedTricks > 5) {
+            alert("Es wurden zu viele Stiche eingetragen!");
+            return;
+        }
+
+        if (!hasLostBid && usedTricks !== 5) {
+            alert(
+                `Es wurden nur ${usedTricks} von 5 Stichen ` +
+                `eingetragen.\n\n` +
+                `Es fehlen noch ${5 - usedTricks} Stiche.`
+            );
+
+            return;
+        }
+    }
+
+    saveState();
     // Runde protokollieren
     recordRound();
 
@@ -397,6 +425,7 @@ function nextMatch() {
     players.forEach(player => {
         player.points = START_POINTS;
         player.result = null;
+        player.mustPlay = false;
     });
 
     stake = newStake;
@@ -548,14 +577,52 @@ function createButton(label, action, className = "") {
     return button;
 }
 
+function mustPlayerPlay(player) {
+    return player.mustPlay || player.points <= 5;
+}
+
+function cannotDrawCards(player) {
+    return player.points <= 3;
+}
+
+function getUsedTricks(excludedPlayer = null) {
+    return players.reduce((sum, player) => {
+        if (player === excludedPlayer) {
+            return sum;
+        }
+
+        if (player.result < 0) {
+            return sum + Math.abs(player.result);
+        }
+
+        return sum;
+    }, 0);
+}
+
+function getRemainingTricks(player = null) {
+    return 5 - getUsedTricks(player);
+}
+
+
 function createResultButton(player, label, value) {
     const change = value * multiplier;
     const sign = change > 0 ? "+" : "";
 
+    // Mitgehpflicht prüfen
+
+    const blockedByMustPlay =
+        value === 1 && mustPlayerPlay(player);
+
+    // Verfügbare Stiche prüfen
+
+    const blockedByTricks =
+        value < 0 &&
+        Math.abs(value) > getRemainingTricks(player);
+
     const button = createButton(
         `${label} (${sign}${change})`,
         () => {
-            if (value === 1 && player.mustPlay) {
+            if (blockedByMustPlay || blockedByTricks) {
                 return;
             }
 
@@ -569,19 +636,29 @@ function createResultButton(player, label, value) {
         "result-button"
     );
 
+    // Ausgewählten Button markieren
+
     if (player.result === value) {
         button.classList.add("selected");
     }
 
-    // Daheimbleiben bei Mitgehpflicht sperren
+    // Daheim bei Mitgehpflicht sperren
 
-    if (value === 1 && player.mustPlay) {
+    if (blockedByMustPlay) {
         button.disabled = true;
         button.title = "Dieser Spieler muss mitgehen!";
     }
 
+    // Nicht verfügbare Stiche sperren
+
+    if (blockedByTricks) {
+        button.disabled = true;
+        button.title = "Nicht mehr genügend Stiche verfügbar!";
+    }
+
     return button;
 }
+
 // ========================================
 // SPIELSTAND ANZEIGEN
 // ========================================
@@ -722,7 +799,20 @@ function renderGame() {
             balance.classList.add("negative");
         }
 
-        if (player.mustPlay && !gameOver) {
+
+        // ========================================
+        // MITGEHPFLICHT UND NACHHEBEVERBOT
+        // ========================================
+
+        const mandatoryPlay =
+            !gameOver && mustPlayerPlay(player);
+
+        const noCardDraw =
+            !gameOver && cannotDrawCards(player);
+
+        // Roter Punkt: Mitgehpflicht
+
+        if (mandatoryPlay) {
             const indicator = document.createElement("span");
 
             indicator.className = "must-play-dot";
@@ -731,9 +821,22 @@ function renderGame() {
             name.appendChild(indicator);
         }
 
-        identity.append(name);
+        // Oranger Punkt: Kein Nachheben
 
-        if (player.mustPlay && !gameOver) {
+        if (noCardDraw) {
+            const indicator = document.createElement("span");
+
+            indicator.className = "no-draw-dot";
+            indicator.title = "Nachheben verboten";
+
+            name.appendChild(indicator);
+        }
+
+        identity.appendChild(name);
+
+        // Hinweis zur Mitgehpflicht
+
+        if (mandatoryPlay) {
             const notice = document.createElement("div");
 
             notice.className = "must-play-notice";
@@ -742,7 +845,19 @@ function renderGame() {
             identity.appendChild(notice);
         }
 
+        // Hinweis zum Nachhebeverbot
+
+        if (noCardDraw) {
+            const notice = document.createElement("div");
+
+            notice.className = "no-draw-notice";
+            notice.textContent = "Kein Nachheben";
+
+            identity.appendChild(notice);
+        }
+
         identity.appendChild(balance);
+
 
         // Punkte
 

@@ -2,7 +2,7 @@
 // Version des App-Caches
 
 
-const CACHE_NAME = "mulatschak-v6";
+const CACHE_NAME = "mulatschak-v8";
 
 const APP_FILES = [
     "./",
