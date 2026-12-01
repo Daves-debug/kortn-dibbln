@@ -47,25 +47,11 @@ let roundPenalties = [];;
 function createPlayerInputs() {
     const count = Number(playerCount.value);
 
-    const previousNames = Array.from(
-        playerNames.querySelectorAll("input"),
-        input => input.value
+    PlayerPicker.render(
+        playerNames,
+        count,
+        updateDealerOptions
     );
-
-    playerNames.innerHTML = "";
-
-    for (let i = 0; i < count; i++) {
-        const input = document.createElement("input");
-
-        input.type = "text";
-        input.placeholder = `Spieler ${i + 1}`;
-        input.id = `player-${i}`;
-        input.value = previousNames[i] || "";
-
-        playerNames.appendChild(input);
-    }
-
-    updateDealerOptions();
 }
 
 function updateDealerOptions() {
@@ -95,9 +81,28 @@ function updateDealerOptions() {
 // ========================================
 
 function initializeGame() {
-    players = [];
 
     const count = Number(playerCount.value);
+
+    // Spielernamen überprüfen
+
+    const names = Array.from(
+        { length: count },
+        (_, index) => {
+            const input = document.getElementById(
+                `player-${index}`
+            );
+
+            return input.value.trim()
+                || `Spieler ${index + 1}`;
+        }
+    );
+
+    if (!PlayerPicker.validate(names)) {
+        return;
+    }
+
+    players = [];
 
     for (let i = 0; i < count; i++) {
         const input = document.getElementById(`player-${i}`);
@@ -1574,6 +1579,16 @@ function endSession() {
     matchHistory = [];
     roundHistory = [];
     roundPenalties = [];
+
+    // Spielerauswahl zurücksetzen
+
+    playerNames.innerHTML = "";
+
+    firstDealer.value = "0";
+
+    createPlayerInputs();
+
+    // Startbildschirm anzeigen
 
     game.hidden = true;
     settlement.hidden = true;

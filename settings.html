@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Einstellungen – Kortn Dibbln</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#101713">
+
+    <link rel="apple-touch-icon"
+          href="icons/icon-192.png">
+
+    <script src="players.js" defer></script>
+    <script src="settings.js" defer></script>
+
+</head>
+
+<body>
+
+    <header>
+        <h1>Einstellungen</h1>
+        <p>Kortn Dibbln</p>
+    </header>
+
+    <main>
+
+        <a href="./index.html" class="home-back">
+            ← Zur Spielauswahl
+        </a>
+
+        <section>
+
+            <h2>Spielerverwaltung</h2>
+
+            <p class="settings-description">
+                Speichere deine regelmäßigen Mitspieler,
+                um sie beim Spielstart auswählen zu können.
+            </p>
+
+            <p id="savedPlayerCount"
+               class="saved-player-count"></p>
+
+            <div id="savedPlayers"></div>
+
+            <div class="settings-divider"></div>
+
+            <h3>Spieler hinzufügen</h3>
+
+            <form id="addPlayerForm">
+
+                <label for="newPlayerName">
+                    Spielername
+                </label>
+
+                <input
+                    id="newPlayerName"
+                    type="text"
+                    placeholder="Name eingeben"
+                    maxlength="40"
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit">
+                    + Spieler hinzufügen
+                </button>
+
+            </form>
+
+            <p id="settingsMessage"
+               class="settings-message"
+               role="status"></p>
+
+        </section>
+
+        <section>
+
+            <h2>Lokale Speicherung</h2>
+
+            <p class="settings-description">
+                Deine gespeicherten Spieler stehen in
+                Mulatschak, Schnapsen und Emma treiben
+                zur Verfügung.
+            </p>
+
+            <p class="settings-description">
+                Die Daten werden ausschließlich auf
+                diesem Gerät gespeichert.
+            </p>
+
+        </section>
+
+    </main>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker
+                    .register("./sw.js")
+                    .catch(console.error);
+            });
+        }
+    </script>
+
+</body>
+</html>

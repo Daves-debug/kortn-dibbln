@@ -73,27 +73,12 @@ function changeColor(value) {
 function createPlayerInputs() {
     const count = Number(playerCount.value);
 
-    const previousNames = Array.from(
-        playerNames.querySelectorAll("input"),
-        input => input.value
+    PlayerPicker.render(
+        playerNames,
+        count,
+        updateDealerOptions
     );
-
-    playerNames.innerHTML = "";
-
-    for (let i = 0; i < count; i++) {
-        const input = document.createElement("input");
-
-        input.type = "text";
-        input.id = `player-${i}`;
-        input.placeholder = `Spieler ${i + 1}`;
-        input.value = previousNames[i] || "";
-
-        playerNames.appendChild(input);
-    }
-
-    updateDealerOptions();
 }
-
 function updateDealerOptions() {
     const previous = Number(firstDealer.value);
 
@@ -145,19 +130,31 @@ function initializeGame() {
         return;
     }
 
-    const players = Array.from(
+
+    // Spielernamen auslesen
+
+    const names = Array.from(
         playerNames.querySelectorAll("input"),
-        (input, index) => ({
-            name: input.value.trim()
-                || `Spieler ${index + 1}`,
-
-            points: 0,
-            balance: 0,
-
-            result: null,
-            enteredPoints: ""
-        })
+        (input, index) =>
+            input.value.trim() || `Spieler ${index + 1}`
     );
+
+    // Doppelte Namen verhindern
+
+    if (!PlayerPicker.validate(names)) {
+        return;
+    }
+
+    // Spieler erstellen
+
+    const players = names.map(name => ({
+        name,
+        points: 0,
+        balance: 0,
+        result: null,
+        enteredPoints: ""
+    }));
+
 
     state = {
         players,
@@ -274,36 +271,41 @@ function loadGame() {
     }
 }
 
+
 function restoreSetup() {
     playerCount.value = String(state.players.length);
 
+    // Neutrale Spielerauswahl erstellen
+
+    playerNames.innerHTML = "";
+
+    firstDealer.value = "0";
+
     createPlayerInputs();
 
-    state.players.forEach((player, index) => {
-        $(`player-${index}`).value = player.name;
-    });
-
-    updateDealerOptions();
-
-    firstDealer.value = String(state.dealerIndex);
+    // Spieleinstellungen wiederherstellen
 
     $("stake").value = String(state.stake);
 
     $("maxPoints").value = state.maxPoints;
+
     $("targetPoints").value = state.targetPoints;
 
     $("noTrickPenalty").value =
         String(state.noTrickPenalty);
 
-    $("allTricksMode").value = state.allTricksMode;
+    $("allTricksMode").value =
+        state.allTricksMode;
 
-    $("penaltyMode").value = state.penaltyMode;
+    $("penaltyMode").value =
+        state.penaltyMode;
 
     $("fixedPenalty").value =
         String(state.fixedPenalty);
 
     updatePenaltySettings();
 }
+
 
 // ========================================
 // STRAFPUNKTE

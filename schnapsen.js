@@ -7,8 +7,7 @@ const setup = document.getElementById("setup");
 const game = document.getElementById("game");
 const settlement = document.getElementById("settlement");
 
-const player1Input = document.getElementById("player1");
-const player2Input = document.getElementById("player2");
+const playerNames = document.getElementById("playerNames");
 
 const firstDealer = document.getElementById("firstDealer");
 const stakeInput = document.getElementById("stake");
@@ -41,31 +40,52 @@ let matchHistory = [];
 // GEBERAUSWAHL
 // ========================================
 
+function createPlayerInputs() {
+    PlayerPicker.render(
+        playerNames,
+        2,
+        updateDealerOptions
+    );
+}
+
 function updateDealerOptions() {
+    const inputs = playerNames.querySelectorAll("input");
+
     firstDealer.options[0].textContent =
-        player1Input.value.trim() || "Spieler 1";
+        inputs[0]?.value.trim() || "Spieler 1";
 
     firstDealer.options[1].textContent =
-        player2Input.value.trim() || "Spieler 2";
+        inputs[1]?.value.trim() || "Spieler 2";
 }
 
 // ========================================
 // SPIELABEND STARTEN
 // ========================================
 
+
 function initializeGame() {
-    players = [
-        {
-            name: player1Input.value.trim() || "Spieler 1",
-            points: 0,
-            balance: 0
-        },
-        {
-            name: player2Input.value.trim() || "Spieler 2",
-            points: 0,
-            balance: 0
-        }
-    ];
+
+    // Spielernamen auslesen
+
+    const names = Array.from(
+        playerNames.querySelectorAll("input"),
+        (input, index) =>
+            input.value.trim() || `Spieler ${index + 1}`
+    );
+
+    // Doppelte Namen verhindern
+
+    if (!PlayerPicker.validate(names)) {
+        return;
+    }
+
+    // Spieler erstellen
+
+    players = names.map(name => ({
+        name,
+        points: 0,
+        balance: 0
+    }));
 
     dealerIndex = Number(firstDealer.value);
     stake = Number(stakeInput.value);
@@ -195,8 +215,6 @@ function loadGame() {
 
         history = data.history || [];
 
-        player1Input.value = players[0].name;
-        player2Input.value = players[1].name;
 
         updateDealerOptions();
 
@@ -1024,21 +1042,27 @@ function endSession() {
 
     gameOver = false;
 
+// Spielerauswahl zurücksetzen
+
+    playerNames.innerHTML = "";
+
+    firstDealer.value = "0";
+
+    createPlayerInputs();
+
+    // Startbildschirm anzeigen
+
     game.hidden = true;
     settlement.hidden = true;
     setup.hidden = false;
 }
 
+
 // ========================================
 // EVENT LISTENER
 // ========================================
 
-player1Input.addEventListener(
-    "input",
-    updateDealerOptions
-);
-
-player2Input.addEventListener(
+playerNames.addEventListener(
     "input",
     updateDealerOptions
 );
@@ -1052,6 +1076,7 @@ startGame.addEventListener(
 // APP STARTEN
 // ========================================
 
-updateDealerOptions();
+createPlayerInputs();
 
 loadGame();
+
