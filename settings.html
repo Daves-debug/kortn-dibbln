@@ -18,6 +18,7 @@
     <link rel="apple-touch-icon"
           href="icons/icon-192.png">
 
+    <script src="theme.js" defer></script>
     <script src="players.js" defer></script>
     <script src="settings.js" defer></script>
 
@@ -36,67 +37,296 @@
             ← Zur Spielauswahl
         </a>
 
-        <section>
+        <!-- EINSTELLUNGSTABS -->
 
-            <h2>Spielerverwaltung</h2>
+        <div class="settings-tabs">
 
-            <p class="settings-description">
-                Speichere deine regelmäßigen Mitspieler,
-                um sie beim Spielstart auswählen zu können.
-            </p>
+            <button id="playersTab"
+                    class="settings-tab selected"
+                    type="button"
+                    aria-pressed="true">
 
-            <p id="savedPlayerCount"
-               class="saved-player-count"></p>
+                ♟ Spielerverwaltung
 
-            <div id="savedPlayers"></div>
+            </button>
 
-            <div class="settings-divider"></div>
+            <button id="designTab"
+                    class="settings-tab"
+                    type="button"
+                    aria-pressed="false">
 
-            <h3>Spieler hinzufügen</h3>
+                ◈ Design & Hintergrund
 
-            <form id="addPlayerForm">
+            </button>
 
-                <label for="newPlayerName">
-                    Spielername
-                </label>
+        </div>
 
-                <input
-                    id="newPlayerName"
-                    type="text"
-                    placeholder="Name eingeben"
-                    maxlength="40"
-                    autocomplete="off"
-                    required
-                >
+        <!-- SPIELERVERWALTUNG -->
 
-                <button type="submit">
-                    + Spieler hinzufügen
+        <div id="playersPanel">
+
+            <section>
+
+                <h2>Spielerverwaltung</h2>
+
+                <p class="settings-description">
+                    Speichere deine regelmäßigen Mitspieler,
+                    um sie beim Spielstart auswählen zu können.
+                </p>
+
+                <p id="savedPlayerCount"
+                   class="saved-player-count"></p>
+
+                <div id="savedPlayers"></div>
+
+                <div class="settings-divider"></div>
+
+                <h3>Spieler hinzufügen</h3>
+
+                <form id="addPlayerForm">
+
+                    <label for="newPlayerName">
+                        Spielername
+                    </label>
+
+                    <input
+                        id="newPlayerName"
+                        type="text"
+                        placeholder="Name eingeben"
+                        maxlength="40"
+                        autocomplete="off"
+                        required
+                    >
+
+                    <button type="submit">
+                        + Spieler hinzufügen
+                    </button>
+
+                </form>
+
+                <p id="settingsMessage"
+                   class="settings-message"
+                   role="status"></p>
+
+            </section>
+
+            <section>
+
+                <h2>Lokale Speicherung</h2>
+
+                <p class="settings-description">
+                    Deine gespeicherten Spieler stehen in
+                    Mulatschak, Schnapsen und Emma treiben
+                    zur Verfügung.
+                </p>
+
+                <p class="settings-description">
+                    Die Daten werden ausschließlich auf
+                    diesem Gerät gespeichert.
+                </p>
+
+            </section>
+
+        </div>
+
+        <!-- DESIGNVERWALTUNG -->
+
+        <div id="designPanel" hidden>
+
+            <section>
+
+                <h2>Farbschema</h2>
+
+                <p class="settings-description">
+                    Gestalte deine App ganz nach deinem Geschmack.
+                </p>
+
+                <div id="themeOptions"
+                     class="theme-grid"></div>
+
+                <!-- EIGENE FARBEN -->
+
+                <div id="customThemeSettings" hidden>
+
+                    <div class="settings-divider"></div>
+
+                    <h3>Eigene Farben</h3>
+
+                    <div class="color-setting">
+
+                        <label for="customBackground">
+                            Hintergrundfarbe
+                        </label>
+
+                        <input id="customBackground"
+                               type="color"
+                               value="#101713">
+
+                    </div>
+
+                    <div class="color-setting">
+
+                        <label for="customCard">
+                            Kartenfarbe
+                        </label>
+
+                        <input id="customCard"
+                               type="color"
+                               value="#1c2921">
+
+                    </div>
+
+                    <div class="color-setting">
+
+                        <label for="customAccent">
+                            Akzentfarbe
+                        </label>
+
+                        <input id="customAccent"
+                               type="color"
+                               value="#49d98a">
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- HINTERGRUNDBILDER -->
+
+            <section>
+
+                <h2>Hintergrund</h2>
+
+                <p class="settings-description">
+                    Wähle einen passenden Hintergrund
+                    für deine Kartenspiele.
+                </p>
+
+                <div class="background-grid">
+
+                    <button type="button"
+                            class="background-option"
+                            data-background="default">
+
+                        <div class="background-preview
+                                    preview-default">
+                        </div>
+
+                        <span>Einfarbig</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="background-option"
+                            data-background="sgv">
+
+                        <div class="background-preview
+                                    preview-sgv">
+
+                            <img
+                                src="icons/sgv-hintergrund-icon.png"
+                                alt="SG Vulkanland">
+
+                        </div>
+
+                        <span>SG Vulkanland</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="background-option"
+                            data-background="cards">
+
+                        <div class="background-preview
+                                    preview-cards">
+
+                            ♣ ♥ ♠ ♦
+
+                        </div>
+
+                        <span>Kartenspiel</span>
+
+                    </button>
+
+                </div>
+
+                <div id="backgroundOpacitySettings">
+
+                    <label for="backgroundOpacity">
+                        Hintergrundintensität:
+                        <span id="opacityValue">15 %</span>
+                    </label>
+
+                    <input id="backgroundOpacity"
+                           type="range"
+                           min="0"
+                           max="60"
+                           step="5"
+                           value="15">
+
+                </div>
+
+            </section>
+
+            <!-- LIVE-VORSCHAU -->
+
+            <section>
+
+                <h2>Live-Vorschau</h2>
+
+                <div class="player-card dealer">
+
+                    <div class="player-header">
+
+                        <div class="player-identity">
+                            <span>➜ Spieler 1</span>
+
+                            <div class="player-balance">
+                                0,00 €
+                            </div>
+                        </div>
+
+                        <strong>21</strong>
+
+                    </div>
+
+                    <div class="result-buttons">
+
+                        <button class="result-button selected"
+                                type="button">
+                            Daheim
+                        </button>
+
+                        <button class="result-button"
+                                type="button">
+                            Kein Stich
+                        </button>
+
+                        <button class="result-button"
+                                type="button">
+                            Verloren
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <button id="resetDesign"
+                        class="secondary-button"
+                        type="button">
+
+                    Standarddesign wiederherstellen
+
                 </button>
 
-            </form>
+                <p id="designMessage"
+                   class="settings-message"
+                   role="status"></p>
 
-            <p id="settingsMessage"
-               class="settings-message"
-               role="status"></p>
+            </section>
 
-        </section>
-
-        <section>
-
-            <h2>Lokale Speicherung</h2>
-
-            <p class="settings-description">
-                Deine gespeicherten Spieler stehen in
-                Mulatschak, Schnapsen und Emma treiben
-                zur Verfügung.
-            </p>
-
-            <p class="settings-description">
-                Die Daten werden ausschließlich auf
-                diesem Gerät gespeichert.
-            </p>
-
-        </section>
+        </div>
 
     </main>
 

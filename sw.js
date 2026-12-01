@@ -2,7 +2,7 @@
 // Version des App-Caches
 
 
-const CACHE_NAME = "mulatschak-v11";
+const CACHE_NAME = "mulatschak-v13";
 
 const APP_FILES = [
     "./",
@@ -18,7 +18,9 @@ const APP_FILES = [
     "./settings.html",
     "./settings.js",
     "./players.js",
+    "./theme.js",
 
+    "./icons/sgv-hintergrund-icon.png",
     "./icons/icon-192.png",
     "./icons/icon-512.png",
 

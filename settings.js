@@ -297,3 +297,326 @@ function deletePlayer(player) {
 // ========================================
 
 renderPlayers();
+
+
+// ========================================
+// EINSTELLUNGSTABS
+// ========================================
+
+const playersTab = document.getElementById("playersTab");
+const designTab = document.getElementById("designTab");
+
+const playersPanel = document.getElementById("playersPanel");
+const designPanel = document.getElementById("designPanel");
+
+function openSettingsTab(tab) {
+    const showPlayers = tab === "players";
+
+    playersPanel.hidden = !showPlayers;
+    designPanel.hidden = showPlayers;
+
+    playersTab.classList.toggle(
+        "selected", showPlayers
+    );
+
+    designTab.classList.toggle(
+        "selected", !showPlayers
+    );
+
+    playersTab.setAttribute(
+        "aria-pressed", String(showPlayers)
+    );
+
+    designTab.setAttribute(
+        "aria-pressed", String(!showPlayers)
+    );
+}
+
+playersTab.addEventListener("click", () => {
+    openSettingsTab("players");
+});
+
+designTab.addEventListener("click", () => {
+    openSettingsTab("design");
+});
+
+// ========================================
+// DESIGN-ELEMENTE
+// ========================================
+
+const themeOptions =
+    document.getElementById("themeOptions");
+
+const customThemeSettings =
+    document.getElementById("customThemeSettings");
+
+const customBackground =
+    document.getElementById("customBackground");
+
+const customCard =
+    document.getElementById("customCard");
+
+const customAccent =
+    document.getElementById("customAccent");
+
+const backgroundOpacity =
+    document.getElementById("backgroundOpacity");
+
+const opacityValue =
+    document.getElementById("opacityValue");
+
+const backgroundOpacitySettings =
+    document.getElementById("backgroundOpacitySettings");
+
+const designMessage =
+    document.getElementById("designMessage");
+
+// ========================================
+// DESIGNNAMEN
+// ========================================
+
+const themeNames = {
+    default: "Standard",
+    dark: "Dunkel",
+    blue: "Nachtblau",
+    bordeaux: "Bordeaux",
+    casino: "Casino",
+    purple: "Violett",
+    sgv: "SG Vulkanland",
+    custom: "Eigene Farben"
+};
+
+// ========================================
+// FARBSCHEMATA ANZEIGEN
+// ========================================
+
+function renderThemeOptions() {
+    themeOptions.innerHTML = "";
+
+    const activeTheme = readDesignSetting(
+        THEME_KEY, "default"
+    );
+
+    Object.entries(themeNames).forEach(
+        ([key, name]) => {
+
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+            button.className = "theme-option";
+
+            button.classList.toggle(
+                "selected", activeTheme === key
+            );
+
+            button.setAttribute(
+                "aria-pressed",
+                String(activeTheme === key)
+            );
+
+            const preview =
+                document.createElement("div");
+
+            preview.className = "theme-preview";
+
+            if (key === "custom") {
+
+                preview.classList.add(
+                    "custom-theme-preview"
+                );
+
+            } else {
+
+                const theme = THEMES[key];
+
+                preview.style.backgroundColor =
+                    theme["--background"];
+
+                const card =
+                    document.createElement("div");
+
+                card.className = "theme-preview-card";
+
+                card.style.backgroundColor =
+                    theme["--card"];
+
+                const accent =
+                    document.createElement("div");
+
+                accent.className = "theme-preview-accent";
+
+                accent.style.backgroundColor =
+                    theme["--accent"];
+
+                preview.append(card, accent);
+            }
+
+            const title =
+                document.createElement("span");
+
+            title.textContent = name;
+
+            button.append(preview, title);
+
+            button.addEventListener("click", () => {
+
+                applyTheme(key);
+
+                // SGV-Farbschema aktiviert auch das Logo
+
+                if (key === "sgv") {
+                    applyBackground("sgv");
+                }
+
+                renderThemeOptions();
+                updateBackgroundOptions();
+
+                designMessage.textContent =
+                    `${name} ausgewählt.`;
+
+            });
+
+            themeOptions.appendChild(button);
+        }
+    );
+
+    customThemeSettings.hidden =
+        activeTheme !== "custom";
+}
+
+// ========================================
+// EIGENE FARBEN
+// ========================================
+
+function loadCustomColors() {
+    const colors = getCustomTheme();
+
+    customBackground.value = colors.background;
+    customCard.value = colors.card;
+    customAccent.value = colors.accent;
+}
+
+function updateCustomColors() {
+    saveCustomTheme({
+        background: customBackground.value,
+        card: customCard.value,
+        accent: customAccent.value
+    });
+}
+
+customBackground.addEventListener(
+    "input", updateCustomColors
+);
+
+customCard.addEventListener(
+    "input", updateCustomColors
+);
+
+customAccent.addEventListener(
+    "input", updateCustomColors
+);
+
+// ========================================
+// HINTERGRUNDAUSWAHL
+// ========================================
+
+const backgroundButtons =
+    document.querySelectorAll(".background-option");
+
+function updateBackgroundOptions() {
+    const activeBackground = readDesignSetting(
+        BACKGROUND_KEY, "default"
+    );
+
+    backgroundButtons.forEach(button => {
+
+        const selected =
+            button.dataset.background === activeBackground;
+
+        button.classList.toggle(
+            "selected", selected
+        );
+
+        button.setAttribute(
+            "aria-pressed", String(selected)
+        );
+    });
+
+    backgroundOpacitySettings.hidden =
+        activeBackground === "default";
+}
+
+backgroundButtons.forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        const background =
+            button.dataset.background;
+
+        applyBackground(background);
+
+        // SGV-Hintergrund erhält passende Vereinsfarben
+
+        if (background === "sgv") {
+            applyTheme("sgv");
+        }
+
+        renderThemeOptions();
+        updateBackgroundOptions();
+
+        designMessage.textContent =
+            "Hintergrund aktualisiert.";
+    });
+});
+
+// ========================================
+// HINTERGRUNDINTENSITÄT
+// ========================================
+
+backgroundOpacity.addEventListener("input", () => {
+
+    applyBackgroundOpacity(
+        backgroundOpacity.value
+    );
+
+    opacityValue.textContent =
+        `${backgroundOpacity.value} %`;
+});
+
+// ========================================
+// STANDARD WIEDERHERSTELLEN
+// ========================================
+
+document.getElementById("resetDesign")
+    .addEventListener("click", () => {
+
+        resetThemeSettings();
+
+        renderThemeOptions();
+        updateBackgroundOptions();
+
+        backgroundOpacity.value = 15;
+        opacityValue.textContent = "15 %";
+
+        designMessage.textContent =
+            "Standarddesign wiederhergestellt.";
+    });
+
+// ========================================
+// DESIGNVERWALTUNG STARTEN
+// ========================================
+
+loadCustomColors();
+
+renderThemeOptions();
+updateBackgroundOptions();
+
+backgroundOpacity.value =
+    readDesignSetting(OPACITY_KEY, "15");
+
+opacityValue.textContent =
+    `${backgroundOpacity.value} %`;
+
+openSettingsTab("players");
+

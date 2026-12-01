@@ -981,3 +981,324 @@ a.game-tile:active {
 .player-picker-select option:disabled {
     color: #777777;
 }
+
+
+/* ========================================
+   DESIGNVARIABLEN
+   ======================================== */
+
+:root {
+    --button-text: #101713;
+    --background-opacity: 0.15;
+}
+
+/* ========================================
+   HINTERGRÜNDE
+   ======================================== */
+
+body.background-default {
+    background: var(--background);
+}
+
+body.background-sgv,
+body.background-cards {
+    position: relative;
+    min-height: 100vh;
+    isolation: isolate;
+    background: var(--background);
+}
+
+/* SG VULKANLAND */
+
+body.background-sgv::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+
+    pointer-events: none;
+    z-index: -1;
+
+    background-image:
+        url("./icons/sgv-hintergrund-icon.png");
+
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: min(90vw, 600px);
+
+    opacity: var(--background-opacity);
+}
+
+/* KARTENSPIEL-MUSTER */
+
+body.background-cards::before {
+    content: "♣  ♥  ♠  ♦  ♣  ♥  ♠  ♦  ♣  ♥  ♠  ♦  ♣  ♥  ♠  ♦  ♣  ♥  ♠  ♦  ♣  ♥  ♠  ♦  ♣  ♥  ♠  ♦";
+
+    position: fixed;
+    inset: 0;
+
+    pointer-events: none;
+    z-index: -1;
+
+    overflow: hidden;
+
+    color: var(--accent);
+    opacity: var(--background-opacity);
+
+    font-size: 65px;
+    line-height: 2;
+    letter-spacing: 20px;
+    text-align: center;
+
+    transform: rotate(-15deg) scale(1.3);
+}
+
+/* TRANSPARENTE SPIELERKARTEN */
+
+body.background-sgv section,
+body.background-sgv .player-card,
+body.background-sgv .history-match,
+body.background-sgv .history-round,
+body.background-sgv .game-tile,
+body.background-cards section,
+body.background-cards .player-card,
+body.background-cards .game-tile {
+    background-color:
+        color-mix(
+            in srgb,
+            var(--card) 82%,
+            transparent
+        );
+}
+
+/* ========================================
+   EINSTELLUNGSTABS
+   ======================================== */
+
+.settings-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.settings-tab {
+    margin: 0;
+    padding: 15px 8px;
+
+    background: var(--card);
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.settings-tab.selected {
+    background: var(--accent);
+    color: var(--button-text);
+    border-color: var(--accent);
+}
+
+#playersPanel[hidden],
+#designPanel[hidden],
+#customThemeSettings[hidden],
+#backgroundOpacitySettings[hidden] {
+    display: none;
+}
+
+/* ========================================
+   DESIGNKACHELN
+   ======================================== */
+
+.theme-grid,
+.background-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.theme-option,
+.background-option {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    background-color: var(--background);
+    color: var(--text);
+
+    border: 2px solid var(--border);
+    border-radius: 12px;
+
+    padding: 10px;
+    margin: 0;
+
+    font-size: 13px;
+    font-weight: bold;
+
+    overflow: hidden;
+}
+
+.theme-option.selected,
+.background-option.selected {
+    border-color: var(--accent);
+    background-color: var(--background);
+    color: var(--accent);
+
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* FARBVORSCHAU */
+
+.theme-preview {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    width: 100%;
+    height: 55px;
+
+    padding: 8px;
+    box-sizing: border-box;
+
+    border-radius: 8px;
+}
+
+.theme-preview-card {
+    flex: 1;
+    height: 100%;
+
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 5px;
+}
+
+.theme-preview-accent {
+    width: 25px;
+    height: 100%;
+
+    border-radius: 5px;
+}
+
+.custom-theme-preview {
+    background: linear-gradient(
+        90deg,
+        #ed6666,
+        #efb95d,
+        #79d66f,
+        #50c5d9,
+        #7173e4,
+        #d665cb
+    );
+}
+
+/* ========================================
+   HINTERGRUNDVORSCHAU
+   ======================================== */
+
+.background-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 100px;
+
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.preview-default {
+    background: var(--background);
+    border: 1px solid var(--border);
+}
+
+.preview-sgv {
+    background: #07142b;
+}
+
+.preview-sgv img {
+    width: 90%;
+    height: 90%;
+    object-fit: contain;
+}
+
+.preview-cards {
+    background: var(--card);
+    color: var(--accent);
+
+    font-size: 24px;
+    letter-spacing: 4px;
+}
+
+/* ========================================
+   EIGENE FARBEN
+   ======================================== */
+
+.color-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+    margin: 15px 0;
+}
+
+.color-setting label {
+    margin: 0;
+}
+
+.color-setting input[type="color"] {
+    width: 55px;
+    height: 40px;
+
+    padding: 3px;
+    margin: 0;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--background);
+
+    cursor: pointer;
+}
+
+/* ========================================
+   HINTERGRUNDINTENSITÄT
+   ======================================== */
+
+#backgroundOpacitySettings {
+    margin-top: 25px;
+}
+
+#backgroundOpacity {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+#opacityValue {
+    color: var(--accent);
+    font-weight: bold;
+}
+
+#designMessage {
+    color: var(--accent);
+}
+
+/* ========================================
+   BUTTON-KONTRAST
+   ======================================== */
+
+button.selected,
+.settings-tab.selected {
+    color: var(--button-text);
+}
+
+.theme-option.selected,
+.background-option.selected {
+    color: var(--accent);
+}
