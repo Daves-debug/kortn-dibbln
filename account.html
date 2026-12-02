@@ -1,0 +1,677 @@
+
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Mein Account – Kortn Dibbln</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#101713">
+
+    <link rel="apple-touch-icon"
+          href="icons/icon-192.png">
+
+    <script src="theme.js" defer></script>
+    <script src="update.js" defer></script>
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        defer>
+    </script>
+
+    <script src="supabase-client.js" defer></script>
+    <script src="account.js" defer></script>
+
+</head>
+
+<body>
+
+    <header>
+        <h1>Mein Account</h1>
+        <p>Kortn Dibbln · SG Vulkanland</p>
+    </header>
+
+    <main>
+
+        <a href="./index.html" class="home-back">
+            ← Zur Spielauswahl
+        </a>
+
+        <!-- NICHT ANGEMELDET -->
+
+        <div id="authPanel" hidden>
+
+            <div class="settings-tabs">
+
+                <button id="loginTab"
+                        class="settings-tab selected"
+                        type="button">
+
+                    Anmelden
+
+                </button>
+
+                <button id="registerTab"
+                        class="settings-tab"
+                        type="button">
+
+                    Registrieren
+
+                </button>
+
+            </div>
+
+            <!-- ANMELDUNG -->
+
+            <section id="loginPanel">
+
+                <h2>Anmelden</h2>
+
+                <p class="settings-description">
+                    Melde dich mit deinem bestehenden
+                    Spieleraccount an.
+                </p>
+
+                <form id="loginForm">
+
+                    <label for="loginEmail">
+                        E-Mail-Adresse
+                    </label>
+
+                    <input id="loginEmail"
+                           type="email"
+                           autocomplete="email"
+                           required>
+
+                    <label for="loginPassword">
+                        Passwort
+                    </label>
+
+
+                    <div class="password-field">
+
+                        <input id="loginPassword"
+                            type="password"
+                            autocomplete="current-password"
+                            required>
+
+                        <button type="button"
+                                class="password-toggle"
+                                data-target="loginPassword"
+                                aria-label="Passwort anzeigen">
+
+                            👁
+
+                        </button>
+
+                    </div>
+
+
+                    <button type="submit">
+                        Anmelden
+                    </button>
+
+                </form>
+                <button id="forgotPasswordButton"
+                        class="account-text-button"
+                        type="button">
+
+                    Passwort vergessen?
+
+                </button>
+
+            </section>
+
+            <!-- REGISTRIERUNG -->
+
+            <section id="registerPanel" hidden>
+
+                <h2>Account erstellen</h2>
+
+                <p class="settings-description">
+                    Erstelle deinen persönlichen Account
+                    für geräteübergreifende Statistiken.
+                </p>
+
+                <form id="registerForm">
+
+                    <label for="registerDisplayName">
+                        Anzeigename
+                    </label>
+
+                    <input id="registerDisplayName"
+                           type="text"
+                           placeholder="Dein Spielername"
+                           maxlength="40"
+                           required>
+
+                    <label for="registerUsername">
+                        Benutzername
+                    </label>
+
+                    <input id="registerUsername"
+                           type="text"
+                           placeholder="z. B. spieler123"
+                           minlength="3"
+                           maxlength="24"
+                           pattern="[a-z0-9_]{3,24}"
+                           autocomplete="username"
+                           autocapitalize="none"
+                           spellcheck="false"
+                           required>
+
+                    <p class="account-hint">
+                        3–24 Zeichen. Nur Kleinbuchstaben,
+                        Zahlen und Unterstriche.
+                    </p>
+
+                    <label for="registerEmail">
+                        E-Mail-Adresse
+                    </label>
+
+                    <input id="registerEmail"
+                           type="email"
+                           autocomplete="email"
+                           required>
+
+
+                    <label for="registerPassword">
+                        Passwort
+                    </label>
+
+                    <div class="password-field">
+
+                        <input id="registerPassword"
+                            type="password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            placeholder="Mindestens 8 Zeichen"
+                            required>
+
+                        <button type="button"
+                                class="password-toggle"
+                                data-target="registerPassword"
+                                aria-label="Passwort anzeigen">
+
+                            👁
+
+                        </button>
+
+                    </div>
+
+                    <p id="passwordLengthStatus"
+                    class="password-status"
+                    aria-live="polite">
+
+                        ○ Mindestens 8 Zeichen
+
+                    </p>
+
+                    <label for="registerPasswordRepeat">
+                        Passwort wiederholen
+                    </label>
+
+                    <div class="password-field">
+
+                        <input id="registerPasswordRepeat"
+                            type="password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            placeholder="Passwort bestätigen"
+                            required>
+
+                        <button type="button"
+                                class="password-toggle"
+                                data-target="registerPasswordRepeat"
+                                aria-label="Passwort anzeigen">
+
+                            👁
+
+                        </button>
+
+                    </div>
+
+                    <p id="passwordMatchStatus"
+                    class="password-status"
+                    aria-live="polite">
+
+                        ○ Passwort bestätigen
+
+                    </p>
+
+                    <button id="registerSubmit"
+                            type="submit"
+                            disabled>
+
+                        Account erstellen
+
+                    </button>
+
+
+                </form>
+
+                <p class="account-hint">
+                    Deine E-Mail-Adresse und dein Passwort
+                    sind für andere Spieler nicht sichtbar.
+                </p>
+
+            </section>
+
+        </div>
+
+        <!-- ANGEMELDET -->
+
+        <div id="profilePanel" hidden>
+
+            <section>
+
+                <div class="account-profile-header">
+
+                    <div id="profileAvatar"
+                         class="account-avatar">
+
+                        ?
+
+                    </div>
+
+                    <h2 id="profileDisplayName"></h2>
+
+                    <p id="profileUsername"
+                       class="account-username"></p>
+
+                    <p id="profileEmail"
+                       class="account-hint"></p>
+
+                    <p class="account-online">
+                        ● Angemeldet
+                    </p>
+
+                </div>
+
+            </section>
+
+            <section>
+
+                <h2>Profil bearbeiten</h2>
+
+                <form id="editProfileForm">
+
+                    <label for="editDisplayName">
+                        Anzeigename
+                    </label>
+
+                    <input id="editDisplayName"
+                           type="text"
+                           maxlength="40"
+                           required>
+
+                    <button type="submit">
+                        Änderungen speichern
+                    </button>
+
+                </form>
+
+            </section>
+
+            <section>
+
+                <h2>Meine Statistiken</h2>
+
+                <div class="account-stats-grid">
+
+                    <div class="account-stat">
+                        <strong>–</strong>
+                        <span>Partien</span>
+                    </div>
+
+                    <div class="account-stat">
+                        <strong>–</strong>
+                        <span>Siege</span>
+                    </div>
+
+                    <div class="account-stat">
+                        <strong>–</strong>
+                        <span>Niederlagen</span>
+                    </div>
+
+                    <div class="account-stat">
+                        <strong>–</strong>
+                        <span>Siegquote</span>
+                    </div>
+
+                </div>
+
+                <p class="account-hint">
+                    Die Online-Spielstatistiken werden
+                    in einem späteren Update verfügbar.
+                </p>
+
+            </section>
+
+
+            <section>
+
+                <h2>Account-Verwaltung</h2>
+
+                <button id="logoutButton"
+                        class="secondary-button"
+                        type="button">
+
+                    Abmelden
+
+                </button>
+
+                <div class="settings-divider"></div>
+
+                <button id="deleteAccountButton"
+                        class="danger-outline-button"
+                        type="button">
+
+                    Account dauerhaft löschen
+
+                </button>
+
+            </section>
+
+
+        </div>
+
+        <!-- PROFIL VERVOLLSTÄNDIGEN -->
+
+        <section id="completeProfilePanel" hidden>
+
+            <h2>Profil vervollständigen</h2>
+
+            <p class="settings-description">
+                Wähle deinen Anzeigenamen und
+                einen verfügbaren Benutzernamen.
+            </p>
+
+            <form id="completeProfileForm">
+
+                <label for="completeDisplayName">
+                    Anzeigename
+                </label>
+
+                <input id="completeDisplayName"
+                       type="text"
+                       maxlength="40"
+                       required>
+
+                <label for="completeUsername">
+                    Benutzername
+                </label>
+
+                <input id="completeUsername"
+                       type="text"
+                       minlength="3"
+                       maxlength="24"
+                       pattern="[a-z0-9_]{3,24}"
+                       autocapitalize="none"
+                       spellcheck="false"
+                       required>
+
+                <button type="submit">
+                    Profil speichern
+                </button>
+
+            </form>
+
+            <button id="completeLogoutButton"
+                    class="secondary-button"
+                    type="button">
+
+                Abmelden
+
+            </button>
+
+        </section>
+
+
+        <!-- PASSWORT VERGESSEN -->
+
+        <section id="forgotPasswordPanel" hidden>
+
+            <h2>Passwort vergessen?</h2>
+
+            <p class="settings-description">
+                Gib deine E-Mail-Adresse ein.
+                Wir senden dir einen Link, mit dem
+                du dein Passwort zurücksetzen kannst.
+            </p>
+
+            <form id="forgotPasswordForm">
+
+                <label for="forgotEmail">
+                    E-Mail-Adresse
+                </label>
+
+                <input id="forgotEmail"
+                    type="email"
+                    autocomplete="email"
+                    required>
+
+                <button type="submit">
+
+                    Wiederherstellungslink senden
+
+                </button>
+
+            </form>
+
+            <button id="backToLoginButton"
+                    class="account-text-button"
+                    type="button">
+
+                ← Zurück zur Anmeldung
+
+            </button>
+
+        </section>
+
+        <!-- NEUES PASSWORT -->
+
+        <section id="resetPasswordPanel" hidden>
+
+            <h2>Neues Passwort festlegen</h2>
+
+            <p class="settings-description">
+                Wähle ein neues Passwort
+                für deinen Spieleraccount.
+            </p>
+
+            <form id="resetPasswordForm">
+
+                <label for="resetPassword">
+                    Neues Passwort
+                </label>
+
+                <div class="password-field">
+
+                    <input id="resetPassword"
+                        type="password"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required>
+
+                    <button type="button"
+                            class="password-toggle"
+                            data-target="resetPassword"
+                            aria-label="Passwort anzeigen">
+
+                        👁
+
+                    </button>
+
+                </div>
+
+                <p id="resetLengthStatus"
+                class="password-status"
+                aria-live="polite">
+
+                    ○ Mindestens 8 Zeichen
+
+                </p>
+
+                <label for="resetPasswordRepeat">
+                    Passwort wiederholen
+                </label>
+
+                <div class="password-field">
+
+                    <input id="resetPasswordRepeat"
+                        type="password"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required>
+
+                    <button type="button"
+                            class="password-toggle"
+                            data-target="resetPasswordRepeat"
+                            aria-label="Passwort anzeigen">
+
+                        👁
+
+                    </button>
+
+                </div>
+
+                <p id="resetMatchStatus"
+                class="password-status"
+                aria-live="polite">
+
+                    ○ Passwort bestätigen
+
+                </p>
+
+                <button id="resetPasswordSubmit"
+                        type="submit"
+                        disabled>
+
+                    Neues Passwort speichern
+
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <!-- ACCOUNT LÖSCHEN -->
+
+        <section id="deleteAccountPanel" hidden>
+
+            <h2 class="danger-text">
+                Account wirklich löschen?
+            </h2>
+
+            <p class="settings-description">
+
+                Dein Benutzerkonto und dein Online-Spielerprofil
+                werden dauerhaft gelöscht.
+
+                Dieser Vorgang kann nicht rückgängig
+                gemacht werden.
+
+            </p>
+
+            <p class="account-hint">
+
+                Deine lokal gespeicherten Spieler,
+                Spielstände und Designs bleiben erhalten.
+
+            </p>
+
+            <div class="settings-divider"></div>
+
+            <form id="deleteAccountForm">
+
+                <label for="deleteAccountPassword">
+                    Aktuelles Passwort
+                </label>
+
+                <div class="password-field">
+
+                    <input id="deleteAccountPassword"
+                        type="password"
+                        autocomplete="current-password"
+                        required>
+
+                    <button type="button"
+                            class="password-toggle"
+                            data-target="deleteAccountPassword"
+                            aria-label="Passwort anzeigen">
+
+                        👁
+
+                    </button>
+
+                </div>
+
+                <label for="deleteAccountConfirmation">
+
+                    Gib zur Bestätigung LÖSCHEN ein:
+
+                </label>
+
+                <input id="deleteAccountConfirmation"
+                    type="text"
+                    placeholder="LÖSCHEN"
+                    autocomplete="off"
+                    required>
+
+                <button id="confirmDeleteAccount"
+                        class="danger-button"
+                        type="submit"
+                        disabled>
+
+                    Account endgültig löschen
+
+                </button>
+
+            </form>
+
+            <button id="cancelDeleteAccount"
+                    class="secondary-button"
+                    type="button">
+
+                Abbrechen
+
+            </button>
+
+        </section>
+
+
+
+        <!-- STATUSMELDUNGEN -->
+
+        <p id="accountMessage"
+           class="account-message"
+           role="status">
+
+            Account wird geladen …
+
+        </p>
+
+        <footer class="home-footer">
+
+            SG VULKANLAND · KARTENSPIELE
+
+            <div class="app-version">
+                Version …
+            </div>
+
+        </footer>
+
+    </main>
+
+</body>
+</html>

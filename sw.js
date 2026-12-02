@@ -3,7 +3,7 @@
 // APP-VERSION
 // ========================================
 
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.0.2";
 
 const CACHE_NAME = `kortn-dibbln-${APP_VERSION}`;
 
@@ -18,6 +18,7 @@ const APP_FILES = [
     "./schnapsen.html",
     "./emma.html",
     "./settings.html",
+    "./account.html",
 
     "./style.css",
 
@@ -28,6 +29,8 @@ const APP_FILES = [
     "./players.js",
     "./theme.js",
     "./update.js",
+    "./account.js",
+    "./supabase-client.js",
 
     "./manifest.json",
 

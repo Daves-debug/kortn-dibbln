@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Supabase Verbindungstest</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="theme.js" defer></script>
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        defer>
+    </script>
+
+    <script src="supabase-client.js" defer></script>
+
+</head>
+
+<body>
+
+    <header>
+        <h1>Supabase Test</h1>
+        <p>Kortn Dibbln</p>
+    </header>
+
+    <main>
+
+        <section>
+
+            <h2>Datenbankverbindung</h2>
+
+            <button id="testConnection" type="button">
+
+                Verbindung testen
+
+            </button>
+
+            <p id="testResult"></p>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            () => {
+
+                const button =
+                    document.getElementById("testConnection");
+
+                const result =
+                    document.getElementById("testResult");
+
+                button.addEventListener("click", async () => {
+
+                    result.textContent =
+                        "Verbindung wird geprüft ...";
+
+                    button.disabled = true;
+
+                    try {
+
+                        if (!supabaseClient) {
+
+                            throw new Error(
+                                "Supabase Client nicht verfügbar."
+                            );
+
+                        }
+
+                        const { data, error } =
+                            await supabaseClient.auth.getSession();
+
+                        if (error) {
+                            throw error;
+                        }
+
+                        const response = await fetch(
+                            SUPABASE_URL + "/auth/v1/settings",
+                            {
+                                headers: {
+                                    apikey: SUPABASE_KEY
+                                }
+                            }
+                        );
+
+                        if (!response.ok) {
+
+                            throw new Error(
+                                "HTTP-Fehler: " + response.status
+                            );
+
+                        }
+
+                        result.style.color = "#49d98a";
+
+                        result.textContent =
+                            "Verbindung erfolgreich!";
+
+                        console.log("Supabase erreichbar.");
+                        console.log(
+                            "Angemeldet:",
+                            Boolean(data.session)
+                        );
+
+                    } catch (error) {
+
+                        result.style.color = "#ff6666";
+
+                        result.textContent =
+                            "Fehler: " + error.message;
+
+                        console.error(error);
+
+                    } finally {
+
+                        button.disabled = false;
+
+                    }
+
+                });
+
+            }
+        );
+
+    </script>
+
+</body>
+</html>

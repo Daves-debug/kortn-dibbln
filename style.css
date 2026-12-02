@@ -1428,3 +1428,474 @@ button.selected,
 
 }
 
+
+/* ========================================
+   ONLINE-ACCOUNT
+   ======================================== */
+
+#authPanel[hidden],
+#profilePanel[hidden],
+#loginPanel[hidden],
+#registerPanel[hidden],
+#completeProfilePanel[hidden] {
+    display: none;
+}
+
+.account-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin: 8px 0 15px;
+    overflow-wrap: anywhere;
+}
+
+.account-message {
+    color: var(--accent);
+    background: var(--card);
+
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+
+    padding: 14px;
+    margin: 15px 0;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    overflow-wrap: anywhere;
+}
+
+.account-message:empty {
+    display: none;
+}
+
+.account-message.account-error {
+    color: #ff7777;
+    border-color: #ff7777;
+}
+
+/* ========================================
+   SPIELERPROFIL
+   ======================================== */
+
+.account-profile-header {
+    text-align: center;
+    padding: 15px 0;
+}
+
+.account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 85px;
+    height: 85px;
+
+    margin: 0 auto 15px;
+
+    background: var(--background);
+    color: var(--accent);
+
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+
+    font-size: 38px;
+    font-weight: bold;
+}
+
+.account-username {
+    color: var(--accent);
+    font-size: 14px;
+    margin: 5px 0;
+}
+
+.account-online {
+    color: var(--accent);
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+/* ========================================
+   STATISTIKEN
+   ======================================== */
+
+.account-stats-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+    margin: 15px 0;
+}
+
+.account-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 8px;
+    padding: 20px 10px;
+
+    background: var(--background);
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.account-stat strong {
+    color: var(--accent);
+    font-size: 27px;
+}
+
+.account-stat span {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* ========================================
+   ACCOUNT-FORMULARE
+   ======================================== */
+
+#loginForm input,
+#registerForm input,
+#editProfileForm input,
+#completeProfileForm input {
+
+    width: 100%;
+    box-sizing: border-box;
+
+    color: var(--text);
+    background: var(--background);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    padding: 12px;
+    margin-bottom: 12px;
+
+    font-size: 16px;
+}
+
+#loginForm button,
+#registerForm button,
+#editProfileForm button,
+#completeProfileForm button {
+
+    background: var(--accent);
+    color: var(--button-text);
+}
+
+/* ACCOUNT-BUTTON AUF DEM HOMEBILDSCHIRM */
+
+.home-account-button {
+    position: absolute;
+
+    top: 15px;
+    left: 15px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    color: var(--accent);
+    background: var(--card);
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    text-decoration: none;
+}
+
+
+/* ========================================
+   PASSWORTFELDER
+   ======================================== */
+
+.password-field {
+    position: relative;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+#loginForm .password-field input,
+#registerForm .password-field input {
+    width: 100%;
+    padding-right: 50px;
+    margin: 0;
+}
+
+/* ========================================
+   PASSWORT ANZEIGEN / AUSBLENDEN
+   ======================================== */
+
+#loginForm .password-toggle,
+#registerForm .password-toggle {
+    position: absolute;
+
+    right: 6px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    padding: 0;
+    margin: 0;
+
+    background: transparent;
+    color: var(--text-muted);
+
+    border: none;
+    border-radius: 8px;
+
+    box-shadow: none;
+
+    cursor: pointer;
+}
+
+#loginForm .password-toggle:hover,
+#registerForm .password-toggle:hover {
+    color: var(--accent);
+}
+
+.password-toggle svg {
+    display: block;
+}
+
+/* ========================================
+   LIVE-PASSWORTSTATUS
+   ======================================== */
+
+.password-status {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+
+    color: var(--text-muted);
+
+    margin: 0 0 16px;
+}
+
+.password-status.valid {
+    color: #49d98a;
+}
+
+.password-status.invalid {
+    color: #ff7777;
+}
+
+/* ========================================
+   DEAKTIVIERTER REGISTRIERUNGSBUTTON
+   ======================================== */
+
+#registerForm #registerSubmit:disabled {
+    background: var(--border);
+    color: var(--text-muted);
+
+    opacity: 0.65;
+
+    cursor: not-allowed;
+
+    box-shadow: none;
+    transform: none;
+}
+
+
+/* ========================================
+   PASSWORT-WIEDERHERSTELLUNG
+   ======================================== */
+
+#forgotPasswordPanel[hidden],
+#resetPasswordPanel[hidden] {
+    display: none;
+}
+
+.account-text-button {
+    background: transparent;
+    color: var(--accent);
+
+    border: none;
+
+    font-size: 13px;
+    text-align: center;
+
+    margin-top: 12px;
+    padding: 10px;
+
+    box-shadow: none;
+
+    cursor: pointer;
+}
+
+#forgotPasswordForm input,
+#resetPasswordForm input {
+    width: 100%;
+    box-sizing: border-box;
+
+    color: var(--text);
+    background: var(--background);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    padding: 12px;
+    margin-bottom: 12px;
+
+    font-size: 16px;
+}
+
+#resetPasswordForm .password-field input {
+    padding-right: 50px;
+    margin: 0;
+}
+
+#resetPasswordForm .password-toggle {
+    position: absolute;
+
+    right: 6px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    padding: 0;
+    margin: 0;
+
+    background: transparent;
+    color: var(--text-muted);
+
+    border: none;
+
+    box-shadow: none;
+
+    cursor: pointer;
+}
+
+#forgotPasswordForm button[type="submit"],
+#resetPasswordForm button[type="submit"] {
+    background: var(--accent);
+    color: var(--button-text);
+}
+
+#resetPasswordSubmit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   ACCOUNT LÖSCHEN
+   ======================================== */
+
+#deleteAccountPanel[hidden] {
+    display: none;
+}
+
+.danger-text {
+    color: #ff7777;
+}
+
+.danger-outline-button {
+    background: transparent;
+    color: #ff7777;
+
+    border: 1px solid #ff7777;
+    border-radius: 10px;
+
+    padding: 14px;
+    margin-top: 10px;
+
+    cursor: pointer;
+}
+
+.danger-outline-button:hover {
+    background: rgba(255, 119, 119, 0.1);
+}
+
+.danger-button {
+    background: #b83232;
+    color: #ffffff;
+
+    border: 1px solid #b83232;
+    border-radius: 10px;
+
+    padding: 14px;
+
+    cursor: pointer;
+}
+
+.danger-button:disabled {
+    background: var(--border);
+    color: var(--text-muted);
+
+    border-color: var(--border);
+
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#deleteAccountForm input {
+    width: 100%;
+    box-sizing: border-box;
+
+    color: var(--text);
+    background: var(--background);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    padding: 12px;
+    margin-bottom: 12px;
+
+    font-size: 16px;
+}
+
+#deleteAccountForm .password-field input {
+    padding-right: 50px;
+    margin: 0;
+}
+
+#deleteAccountForm .password-toggle {
+    position: absolute;
+
+    right: 6px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    padding: 0;
+    margin: 0;
+
+    background: transparent;
+    color: var(--text-muted);
+
+    border: none;
+    box-shadow: none;
+
+    cursor: pointer;
+}
+
+
