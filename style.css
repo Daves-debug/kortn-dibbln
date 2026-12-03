@@ -2083,4 +2083,32 @@ button.dealer-paused-button:disabled {
 
 }
 
+/* ========================================
+   ONLINE-SYNCHRONISIERUNGSSTATUS
+   ======================================== */
+
+.online-match-status {
+    padding: 12px;
+    margin: 12px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.online-match-status[hidden] {
+    display: none;
+}
+
+.online-match-status.positive {
+    color: var(--accent);
+}
+
+.online-match-status.negative {
+    color: #ff7777;
+}
+
 

@@ -38,7 +38,13 @@ let paymentMode = "winner";
 let history = [];
 let matchHistory = [];
 let roundHistory = [];
-let roundPenalties = [];;
+let roundPenalties = [];
+
+let onlineOwnerId = null;
+
+let onlineQueueTask = null;
+
+let undoInProgress = false;
 
 // ========================================
 // NAMENSFELDER
@@ -105,6 +111,12 @@ function initializeGame() {
         return;
 
     }
+    // Online-Account für diesen Spielabend festlegen
+
+    onlineOwnerId =
+        typeof MatchSync !== "undefined"
+            ? MatchSync.getLocalUserId()
+            : null;
 
     // Spieler inklusive IDs übernehmen
 
@@ -271,6 +283,7 @@ function calculatePayments() {
 }
 
 
+
 function settleMatch() {
 
     const payments = calculatePayments();
@@ -291,11 +304,24 @@ function settleMatch() {
 
     });
 
+
+    // Online-Übertragung nur bei zugeordnetem
+    // Account und mindestens einem Online-Spieler
+
+    const shouldSync = Boolean(onlineOwnerId) &&
+
+        players.some(player => Boolean(player.onlineId));
+
+
     matchHistory.push({
 
         matchId: crypto.randomUUID(),
 
         finishedAt: new Date().toISOString(),
+
+        syncOwnerId: shouldSync
+            ? onlineOwnerId
+            : null,
 
         match,
 
@@ -326,6 +352,7 @@ function settleMatch() {
     });
 
 }
+
 
 
 // ========================================
@@ -546,6 +573,15 @@ function finishRound() {
     // Spielstand aktualisieren
 
     renderGame();
+
+
+    // Abgeschlossene Partie synchronisieren
+
+    if (gameOver) {
+
+        void queueCompletedMatches();
+
+    }
 }
 
 
@@ -555,8 +591,23 @@ function finishRound() {
 // ========================================
 
 function nextMatch() {
-    if (!gameOver) {
+
+    if (!gameOver || undoInProgress) {
+
         return;
+
+    }
+
+    if (!onlineMatchesAreSaved()) {
+
+        void queueCompletedMatches();
+
+        alert(
+            "Das Online-Ergebnis wird noch lokal gespeichert. Bitte versuche es erneut."
+        );
+
+        return;
+
     }
 
     const newStake = Number(
@@ -593,62 +644,570 @@ function nextMatch() {
     renderGame();
 }
 
+
+// ========================================
+// ONLINE-PARTIEN SYNCHRONISIEREN
+// ========================================
+
+function queueCompletedMatches() {
+
+    if (onlineQueueTask) {
+
+        return onlineQueueTask;
+
+    }
+
+    onlineQueueTask = (async () => {
+
+        if (typeof MatchSync === "undefined") {
+
+            return false;
+
+        }
+
+        // Nur erfolgreich gespeicherte Spielstände
+        // dürfen online übertragen werden
+
+        if (storageError) {
+
+            return false;
+
+        }
+
+        for (const completedMatch of matchHistory) {
+
+            // Alte oder rein lokale Partien überspringen
+
+            if (!completedMatch.syncOwnerId) {
+
+                continue;
+
+            }
+
+            // Bereits vorhandene Einträge überspringen
+
+            if (MatchSync.getEntry(completedMatch.matchId)) {
+
+                continue;
+
+            }
+
+            await MatchSync.enqueueMatch(
+
+                "mulatschak",
+
+                completedMatch,
+
+                completedMatch.syncOwnerId
+
+            );
+
+        }
+
+        return true;
+
+    })()
+
+    .catch(error => {
+
+        console.warn(
+
+            "Mulatschak – Warteschlange konnte nicht gespeichert werden:",
+
+            error.message
+
+        );
+
+        return false;
+
+    })
+
+    .finally(() => {
+
+        onlineQueueTask = null;
+
+        updateOnlineMatchStatus();
+
+    });
+
+    return onlineQueueTask;
+
+}
+
+
+// ========================================
+// FEHLENDE WARTESCHLANGENEINTRÄGE PRÜFEN
+// ========================================
+
+function onlineMatchesAreSaved() {
+
+    const requiredMatches = matchHistory.filter(
+
+        entry => Boolean(entry.syncOwnerId)
+
+    );
+
+    if (requiredMatches.length === 0) {
+
+        return true;
+
+    }
+
+    if (
+        storageError ||
+        typeof MatchSync === "undefined"
+    ) {
+
+        return false;
+
+    }
+
+    try {
+
+        return requiredMatches.every(entry =>
+
+            Boolean(MatchSync.getEntry(entry.matchId))
+
+        );
+
+    } catch (error) {
+
+        console.warn(error);
+
+        return false;
+
+    }
+
+}
+
+
+// ========================================
+// ONLINE-STATUS ANZEIGEN
+// ========================================
+
+function updateOnlineMatchStatus() {
+
+    const element = document.getElementById(
+
+        "onlineMatchStatus"
+
+    );
+
+    if (!element) {
+
+        return;
+
+    }
+
+    element.hidden = true;
+
+    if (!gameOver) {
+
+        return;
+
+    }
+
+    const lastMatch = matchHistory.at(-1);
+
+    if (!lastMatch?.syncOwnerId) {
+
+        return;
+
+    }
+
+    element.hidden = false;
+
+    element.className = "online-match-status";
+
+    try {
+
+        const entry =
+            typeof MatchSync !== "undefined"
+
+                ? MatchSync.getEntry(lastMatch.matchId)
+
+                : null;
+
+
+        if (!entry) {
+
+            element.textContent =
+                "☁ Online-Ergebnis noch nicht in Warteschlange.";
+
+            return;
+
+        }
+
+
+        switch (entry.status) {
+
+            case "queued":
+
+                element.textContent =
+                    "☁ Gespeichert – wartet auf Übertragung.";
+
+                break;
+
+
+            case "syncing":
+
+                element.textContent =
+                    "☁ Online-Ergebnis wird übertragen …";
+
+                break;
+
+
+            case "submitted":
+
+                element.textContent =
+                    "✓ Online gespeichert – Bestätigung ausstehend oder noch nicht abgerufen.";
+
+                element.classList.add("positive");
+
+                break;
+
+
+            case "confirmed":
+
+                element.textContent =
+                    "✓ Online-Ergebnis bestätigt.";
+
+                element.classList.add("positive");
+
+                break;
+
+
+            case "cancelled":
+
+                element.textContent =
+                    "↶ Online-Ergebnis storniert oder abgelehnt.";
+
+                break;
+
+
+            case "error":
+
+                element.textContent =
+                    "⚠ Übertragung fehlgeschlagen – erneuter Versuch folgt.";
+
+                element.classList.add("negative");
+
+                break;
+
+
+            default:
+
+                element.textContent =
+                    "☁ Online-Status unbekannt.";
+
+        }
+
+    } catch (error) {
+
+        element.textContent =
+            "⚠ Online-Status momentan nicht verfügbar.";
+
+        element.classList.add("negative");
+
+    }
+
+}
+
+
 // ========================================
 // ZUSTAND SPEICHERN
 // ========================================
 
+
 function getState() {
+
     return JSON.parse(JSON.stringify({
+
         players,
+
         multiplier,
+
         automaticMultiplier,
+
         round,
+
         match,
+
         dealerIndex,
+
         gameOver,
+
         gameMode,
+
         mulatschakPlayer,
+
         mulatschakSuccess,
+
         stake,
+
         paymentMode,
+
         matchHistory,
+
         roundHistory,
-        roundPenalties
+
+        roundPenalties,
+
+        onlineOwnerId
+
     }));
+
 }
 
+
+
 function restoreState(state) {
+
     players = state.players;
+
     multiplier = state.multiplier;
-    automaticMultiplier = state.automaticMultiplier ?? false;
+
+    automaticMultiplier =
+        state.automaticMultiplier ?? false;
+
     round = state.round;
+
     match = state.match;
+
     dealerIndex = state.dealerIndex;
+
     gameOver = state.gameOver;
+
     gameMode = state.gameMode;
+
     mulatschakPlayer = state.mulatschakPlayer;
+
     mulatschakSuccess = state.mulatschakSuccess;
+
     stake = state.stake;
+
     paymentMode = state.paymentMode;
+
     matchHistory = state.matchHistory;
 
     roundHistory = state.roundHistory || [];
+
     roundPenalties = state.roundPenalties || [];
+
+    onlineOwnerId = state.onlineOwnerId ?? null;
+
 }
+
 
 function saveState() {
     history.push(getState());
 }
 
-function undo() {
-    if (history.length === 0) {
+
+async function undo() {
+
+    if (
+        history.length === 0 ||
+        undoInProgress
+    ) {
+
         return;
+
     }
 
-    restoreState(history.pop());
+    undoInProgress = true;
 
-    renderGame();
+    // Während der Korrektur keine weiteren
+    // Spielaktionen zulassen
+
+    game.inert = true;
+
+    settlement.inert = true;
+
+    try {
+
+        const previousState = history.at(-1);
+
+        const previousMatchIds = new Set(
+
+            (previousState.matchHistory || [])
+
+                .map(entry => entry.matchId)
+
+        );
+
+        // Prüfen, ob durch Rückgängig eine
+        // abgeschlossene Partie entfernt wird
+
+        const removedMatches = matchHistory.filter(
+
+            entry => entry.matchId &&
+
+                !previousMatchIds.has(entry.matchId)
+
+        );
+
+
+        if (removedMatches.length > 1) {
+
+            alert(
+                "Mehrere Partien können nicht gleichzeitig rückgängig gemacht werden."
+            );
+
+            return;
+
+        }
+
+
+        // Laufende Aufnahme in die Warteschlange
+        // zuerst abschließen lassen
+
+        if (onlineQueueTask) {
+
+            await onlineQueueTask;
+
+        }
+
+
+        for (const removedMatch of removedMatches) {
+
+            if (typeof MatchSync === "undefined") {
+
+                if (removedMatch.syncOwnerId) {
+
+                    alert(
+                        "Online-Synchronisierung ist momentan nicht verfügbar."
+                    );
+
+                    return;
+
+                }
+
+                continue;
+
+            }
+
+
+            let entry = MatchSync.getEntry(
+
+                removedMatch.matchId
+
+            );
+
+
+            // Fehlenden Eintrag gegebenenfalls
+            // vor der Stornierung wiederherstellen
+
+            if (!entry && removedMatch.syncOwnerId) {
+
+                entry = await MatchSync.enqueueMatch(
+
+                    "mulatschak",
+
+                    removedMatch,
+
+                    removedMatch.syncOwnerId
+
+                );
+
+            }
+
+
+            // Rein lokale Partie
+
+            if (!entry) {
+
+                continue;
+
+            }
+
+
+            // Ursprünglichen Account überprüfen
+
+            const currentOwnerId =
+                MatchSync.getLocalUserId();
+
+            if (
+                !currentOwnerId ||
+                currentOwnerId !== entry.ownerId
+            ) {
+
+                alert(
+                    "Bitte melde dich mit dem ursprünglichen Account an, um diese Partie rückgängig zu machen."
+                );
+
+                return;
+
+            }
+
+
+            // Online-Partie sicher stornieren
+
+            const result = await MatchSync.cancelQueuedMatch(
+
+                removedMatch.matchId,
+
+                currentOwnerId
+
+            );
+
+
+            if (!result.allowed) {
+
+                alert(
+
+                    result.message ||
+
+                    "Diese Partie kann momentan nicht rückgängig gemacht werden."
+
+                );
+
+                return;
+
+            }
+
+        }
+
+
+        // Erst nach erfolgreicher Stornierung
+        // den bisherigen Spielstand wiederherstellen
+
+        restoreState(history.pop());
+
+        renderGame();
+
+    } catch (error) {
+
+        console.error(
+
+            "Rückgängig fehlgeschlagen:",
+
+            error
+
+        );
+
+        alert(
+
+            "Die Korrektur konnte nicht durchgeführt werden.\n\n" +
+
+            (error.message || "")
+
+        );
+
+    } finally {
+
+        undoInProgress = false;
+
+        game.inert = false;
+
+        settlement.inert = false;
+
+        updateOnlineMatchStatus();
+
+    }
+
 }
+
 
 // ========================================
 // AUTOMATISCHE SPEICHERUNG
@@ -703,6 +1262,11 @@ function loadGame() {
         game.hidden = false;
 
         renderGame();
+
+
+        // Fehlende Warteschlangeneinträge wiederherstellen
+
+        void queueCompletedMatches();
 
         return true;
 
@@ -889,6 +1453,12 @@ function renderGame() {
         <div id="mulatschakOptions"></div>
         <div id="scoreboard"></div>
         <div id="gameActions"></div>
+
+        <p id="onlineMatchStatus"
+        class="online-match-status"
+        hidden>
+        </p>
+
         <p id="saveStatus" class="save-status"></p>
     `;
 
@@ -1232,6 +1802,8 @@ function renderGame() {
         storageError
             ? "⚠ Spielstand konnte nicht gespeichert werden."
             : "✓ Spielstand automatisch gespeichert";
+
+    updateOnlineMatchStatus();
 }
 
 // ========================================
@@ -1787,6 +2359,25 @@ function createRoundHistoryCard(entry) {
 // ========================================
 
 function endSession() {
+
+    if (undoInProgress) {
+
+        return;
+
+    }
+
+    if (!onlineMatchesAreSaved()) {
+
+        void queueCompletedMatches();
+
+        alert(
+            "Es sind noch nicht alle Online-Partien in der Warteschlange gespeichert."
+        );
+
+        return;
+
+    }
+
     const message = gameOver
         ? "Sind alle Beträge ausgezahlt? Das Spiel wird gelöscht."
         : "Die laufende Partie wird verworfen. Sind die bisherigen Beträge ausgezahlt?";
@@ -1807,6 +2398,7 @@ function endSession() {
     matchHistory = [];
     roundHistory = [];
     roundPenalties = [];
+    onlineOwnerId = null;
 
     // Spielerauswahl zurücksetzen
 
@@ -1832,6 +2424,26 @@ playerCount.addEventListener("change", createPlayerInputs);
 playerNames.addEventListener("input", updateDealerOptions);
 
 startGame.addEventListener("click", initializeGame);
+
+// Online-Synchronisierungsstatus aktualisieren
+
+window.addEventListener(
+
+    "match-sync-updated",
+
+    updateOnlineMatchStatus
+
+);
+
+window.addEventListener("storage", event => {
+
+    if (event.key === "kortn-dibbln-match-sync-v1") {
+
+        updateOnlineMatchStatus();
+
+    }
+
+});
 
 // ========================================
 // APP STARTEN

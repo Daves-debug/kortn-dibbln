@@ -177,7 +177,7 @@ const MatchSync = (() => {
     // PARTIE IN WARTESCHLANGE AUFNEHMEN
     // ========================================
 
-    function enqueueMatch(gameType, match, ownerId) {
+    function enqueueMatchInternal(gameType, match, ownerId) {
 
         // Rein lokale Partien nicht übertragen
 
@@ -320,6 +320,10 @@ const MatchSync = (() => {
                 e => e.status === "submitted"
             ).length,
 
+            confirmed: entries.filter(
+                e => e.status === "confirmed"
+            ).length,
+
             cancelled: entries.filter(
                 e => e.status === "cancelled"
             ).length,
@@ -333,7 +337,6 @@ const MatchSync = (() => {
         };
 
     }
-
 
 
     // ========================================
@@ -375,6 +378,61 @@ const MatchSync = (() => {
         }
 
         return data?.user ?? null;
+
+    }
+
+
+    // ========================================
+    // LOKALEN ACCOUNT OFFLINE ERKENNEN
+    // ========================================
+
+    function getLocalUserId() {
+
+        try {
+
+            const projectReference =
+                new URL(SUPABASE_URL)
+                    .hostname
+                    .split(".")[0];
+
+            const storageKey =
+                `sb-${projectReference}-auth-token`;
+
+            const savedSession =
+                localStorage.getItem(storageKey);
+
+            if (!savedSession) {
+
+                return null;
+
+            }
+
+            const session = JSON.parse(savedSession);
+
+            const userId =
+                session?.user?.id ?? null;
+
+            if (
+                typeof userId !== "string" ||
+                !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
+            ) {
+
+                return null;
+
+            }
+
+            return userId;
+
+        } catch (error) {
+
+            console.warn(
+                "Kortn Dibbln – Lokaler Account konnte nicht erkannt werden:",
+                error.message
+            );
+
+            return null;
+
+        }
 
     }
 
@@ -422,7 +480,7 @@ const MatchSync = (() => {
 
     const activeUploads = new Set();
 
-    async function submitQueuedMatch(matchId) {
+    async function submitQueuedMatchInternal(matchId) {
 
         if (activeUploads.has(matchId)) {
 
@@ -468,7 +526,10 @@ const MatchSync = (() => {
 
             }
 
-            if (entry.status === "submitted") {
+            if (
+                entry.status === "submitted" ||
+                entry.status === "confirmed"
+            ) {
 
                 return entry;
 
@@ -498,9 +559,15 @@ const MatchSync = (() => {
 
                     await client.rpc(
 
-                        "submit_match",
+                        "submit_match_owned",
 
-                        entry.payload
+                        {
+
+                            p_owner_id: entry.ownerId,
+
+                            ...entry.payload
+
+                        }
 
                     );
 
@@ -632,6 +699,565 @@ const MatchSync = (() => {
 
     }
 
+        // ========================================
+    // GEMEINSAME SYNCHRONISIERUNGSSPERRE
+    // ========================================
+
+    const LOCK_NAME =
+        "kortn-dibbln-match-sync-lock-v1";
+
+    async function withSyncLock(callback) {
+
+        if (!navigator.locks?.request) {
+
+            throw new Error(
+                "Dieser Browser unterstützt keine sichere Online-Synchronisierung."
+            );
+
+        }
+
+        return navigator.locks.request(
+
+            LOCK_NAME,
+
+            { mode: "exclusive" },
+
+            async () => {
+
+                return await callback();
+
+            }
+
+        );
+
+}
+
+
+    // ========================================
+    // GESICHERTE WARTESCHLANGENOPERATIONEN
+    // ========================================
+
+    async function enqueueMatch(gameType, match, ownerId) {
+
+        return withSyncLock(() => {
+
+            return enqueueMatchInternal(
+                gameType,
+                match,
+                ownerId
+            );
+
+        });
+
+    }
+
+
+    async function submitQueuedMatch(matchId) {
+
+        return withSyncLock(() => {
+
+            return submitQueuedMatchInternal(matchId);
+
+        });
+
+    }
+
+
+    // ========================================
+    // PARTIE SICHER STORNIEREN
+    // ========================================
+
+    async function cancelQueuedMatch(matchId, ownerId) {
+
+        return withSyncLock(async () => {
+
+            const entry = getEntry(matchId);
+
+            // Keine Online-Partie vorhanden
+
+            if (!entry) {
+
+                return {
+                    allowed: false,
+                    status: "missing",
+                    message:
+                        "Kein Synchronisierungseintrag vorhanden."
+                };
+
+            }
+
+
+            // Account überprüfen
+
+            if (!ownerId || entry.ownerId !== ownerId) {
+
+                return {
+                    allowed: false,
+                    status: "account_mismatch",
+                    message:
+                        "Diese Partie gehört einem anderen Account."
+                };
+
+            }
+
+
+            // Bereits erledigte Stornierung
+
+            if (entry.status === "cancelled") {
+
+                return {
+                    allowed: true,
+                    status: "cancelled"
+                };
+
+            }
+
+
+            // Bereits bestätigte Partie
+
+            if (entry.status === "confirmed") {
+
+                return {
+                    allowed: false,
+                    status: "confirmed",
+                    message:
+                        "Diese Partie wurde bereits bestätigt."
+                };
+
+            }
+
+
+            // Noch nie versucht zu übertragen
+
+            if (
+                entry.status === "queued" &&
+                entry.attempts === 0
+            ) {
+
+                updateEntry(matchId, {
+
+                    operation: "cancel",
+
+                    status: "cancelled",
+
+                    cancelledAt: new Date().toISOString(),
+
+                    lastError: null
+
+                });
+
+                return {
+                    allowed: true,
+                    status: "cancelled"
+                };
+
+            }
+
+
+            // Internetverbindung erforderlich
+
+            if (!navigator.onLine) {
+
+                return {
+                    allowed: false,
+                    status: "offline",
+                    message:
+                        "Für diese Korrektur ist eine Internetverbindung erforderlich."
+                };
+
+            }
+
+
+            try {
+
+                const user = await getCurrentUser();
+
+                if (!user || user.id !== entry.ownerId) {
+
+                    return {
+                        allowed: false,
+                        status: "account_mismatch",
+                        message:
+                            "Bitte melde dich mit dem ursprünglichen Account an."
+                    };
+
+                }
+
+
+                const client = getClient();
+
+                const { data, error } = await client.rpc(
+
+                    "cancel_match_safe",
+
+                    {
+
+                        p_owner_id: entry.ownerId,
+
+                        ...entry.payload
+
+                    }
+
+                );
+
+                if (error) {
+
+                    throw error;
+
+                }
+
+
+                // Bestätigte Partie darf nicht
+                // rückgängig gemacht werden
+
+                if (data === "confirmed") {
+
+                    updateEntry(matchId, {
+
+                        status: "confirmed",
+
+                        lastError: null
+
+                    });
+
+                    return {
+                        allowed: false,
+                        status: "confirmed",
+                        message:
+                            "Diese Partie wurde bereits bestätigt und kann nicht mehr rückgängig gemacht werden."
+                    };
+
+                }
+
+
+                // Stornierte oder abgelehnte Partie
+
+                if (
+                    data === "cancelled" ||
+                    data === "rejected"
+                ) {
+
+                    updateEntry(matchId, {
+
+                        operation: "cancel",
+
+                        status: "cancelled",
+
+                        serverStatus: data,
+
+                        cancelledAt:
+                            new Date().toISOString(),
+
+                        lastError: null
+
+                    });
+
+                    return {
+                        allowed: true,
+                        status: data
+                    };
+
+                }
+
+
+                throw new Error(
+                    "Unbekannter Partienstatus."
+                );
+
+            } catch (error) {
+
+                return {
+                    allowed: false,
+                    status: "error",
+                    message:
+                        error.message ??
+                        "Die Stornierung ist fehlgeschlagen."
+                };
+
+            }
+
+        });
+
+    }
+
+
+    // ========================================
+    // AUTOMATISCHE SYNCHRONISIERUNG
+    // ========================================
+
+    let autoSyncInitialized = false;
+
+    let autoSyncRunning = false;
+
+    let autoSyncTimer = null;
+
+    const AUTO_SYNC_INTERVAL = 60000;
+
+
+    // ========================================
+    // WARTENDE PARTIEN ERKENNEN
+    // ========================================
+
+    function hasPendingUploads() {
+
+        return getQueue().some(entry =>
+
+            entry.operation === "submit" &&
+
+            [
+
+                "queued",
+
+                "syncing",
+
+                "error"
+
+            ].includes(entry.status)
+
+        );
+
+    }
+
+
+    // ========================================
+    // AUTOMATISCHEN VERSUCH AUSFÜHREN
+    // ========================================
+
+    async function runAutoSync() {
+
+        if (autoSyncRunning) {
+
+            return;
+
+        }
+
+        if (!navigator.onLine) {
+
+            return;
+
+        }
+
+        autoSyncRunning = true;
+
+        try {
+
+            if (!hasPendingUploads()) {
+
+                return;
+
+            }
+
+            const results = await syncQueue();
+
+            if (results.length > 0) {
+
+                console.info(
+
+                    "Kortn Dibbln – Online-Synchronisierung:",
+
+                    results
+
+                );
+
+            }
+
+        } catch (error) {
+
+            console.warn(
+
+                "Kortn Dibbln – Synchronisierung momentan nicht möglich:",
+
+                error.message
+
+            );
+
+        } finally {
+
+            autoSyncRunning = false;
+
+        }
+
+    }
+
+
+    // ========================================
+    // SYNCHRONISIERUNG EINPLANEN
+    // ========================================
+
+    function scheduleAutoSync(delay = 1000) {
+
+        if (autoSyncTimer !== null) {
+
+            clearTimeout(autoSyncTimer);
+
+        }
+
+        autoSyncTimer = setTimeout(() => {
+
+            autoSyncTimer = null;
+
+            void runAutoSync();
+
+        }, delay);
+
+    }
+
+
+    // ========================================
+    // AUTOMATISCHE SYNCHRONISIERUNG STARTEN
+    // ========================================
+
+    function initializeAutoSync() {
+
+        if (autoSyncInitialized) {
+
+            return;
+
+        }
+
+        if (
+
+            typeof supabaseClient === "undefined" ||
+
+            !supabaseClient
+
+        ) {
+
+            return;
+
+        }
+
+        if (!navigator.locks?.request) {
+
+            console.warn(
+
+                "Kortn Dibbln – Sichere Synchronisierung nicht verfügbar."
+
+            );
+
+            return;
+
+        }
+
+        autoSyncInitialized = true;
+
+
+        // Internet wieder verfügbar
+
+        window.addEventListener("online", () => {
+
+            scheduleAutoSync();
+
+        });
+
+
+        // App wieder im Vordergrund
+
+        document.addEventListener(
+
+            "visibilitychange",
+
+            () => {
+
+                if (document.visibilityState === "visible") {
+
+                    scheduleAutoSync();
+
+                }
+
+            }
+
+        );
+
+
+        // Warteschlange wurde verändert
+
+        window.addEventListener(
+
+            "match-sync-updated",
+
+            () => {
+
+                if (!autoSyncRunning) {
+
+                    scheduleAutoSync();
+
+                }
+
+            }
+
+        );
+
+
+        // Änderungen aus anderen Browser-Tabs
+
+        window.addEventListener("storage", event => {
+
+            if (event.key === STORAGE_KEY) {
+
+                if (!autoSyncRunning) {
+
+                    scheduleAutoSync();
+
+                }
+
+            }
+
+        });
+
+
+        // Anmeldung oder Account-Wechsel
+
+        supabaseClient.auth.onAuthStateChange(
+
+            event => {
+
+                if (
+
+                    event === "INITIAL_SESSION" ||
+
+                    event === "SIGNED_IN" ||
+
+                    event === "TOKEN_REFRESHED"
+
+                ) {
+
+                    scheduleAutoSync();
+
+                }
+
+            }
+
+        );
+
+
+        // Regelmäßige Wiederholungsversuche
+
+        setInterval(() => {
+
+            if (document.visibilityState === "visible") {
+
+                void runAutoSync();
+
+            }
+
+        }, AUTO_SYNC_INTERVAL);
+
+
+        // Erster Versuch nach dem Seitenstart
+
+        scheduleAutoSync();
+
+
+        console.info(
+
+            "Kortn Dibbln – Automatische Synchronisierung aktiv."
+
+        );
+
+    }
+
+
     // ========================================
     // ÖFFENTLICHE FUNKTIONEN
     // ========================================
@@ -654,10 +1280,22 @@ const MatchSync = (() => {
 
         getCurrentUser,
 
+        getLocalUserId,
+
         submitQueuedMatch,
 
-        syncQueue
+        syncQueue,
+
+        withSyncLock,
+
+        cancelQueuedMatch,
+
+        runAutoSync,
+
+        initializeAutoSync
 
     };
 
 })();
+
+MatchSync.initializeAutoSync();
