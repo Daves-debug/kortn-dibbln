@@ -297,6 +297,7 @@ const PlayerStore = (() => {
 })();
 
 
+
 // ========================================
 // GEMEINSAME SPIELERAUSWAHL
 // ========================================
@@ -305,40 +306,65 @@ const PlayerPicker = (() => {
 
     function render(container, count, onChange) {
 
-        const previousNames = Array.from(
-            container.querySelectorAll(".player-name-input"),
-            input => input.value
+        // Bisherige Auswahl anhand der IDs sichern
+
+        const previousSelections = Array.from(
+
+            container.querySelectorAll(".player-picker"),
+
+            wrapper => ({
+
+                selection:
+                    wrapper.querySelector("select").value,
+
+                name:
+                    wrapper.querySelector("input").value
+
+            })
+
         );
 
         let savedPlayers = [];
 
         try {
+
             savedPlayers = PlayerStore.getAll();
 
         } catch (error) {
+
             console.error(
                 "Spielerliste konnte nicht geladen werden.",
                 error
             );
+
         }
 
         container.innerHTML = "";
 
         const slots = [];
 
-        // Auswahllisten aktualisieren
+        // ========================================
+        // AUSWAHLLISTEN AKTUALISIEREN
+        // ========================================
 
         function refreshOptions() {
 
             slots.forEach((slot, index) => {
 
-                const currentValue = slot.select.value;
+                const currentValue = slot.selection;
 
                 const selectedNames = slots
                     .filter((_, i) => i !== index)
                     .map(other => PlayerStore.compareName(
-                        other.input.value
+
+                        other.input.value ||
+                        other.input.placeholder
+
                     ));
+
+                const selectedIds = slots
+                    .filter((_, i) => i !== index)
+                    .map(other => other.selection);
 
                 slot.select.innerHTML = "";
 
@@ -348,7 +374,9 @@ const PlayerPicker = (() => {
                     document.createElement("option");
 
                 placeholder.value = "";
-                placeholder.textContent = `Spieler ${index + 1}`;
+
+                placeholder.textContent =
+                    `Spieler ${index + 1}`;
 
                 slot.select.appendChild(placeholder);
 
@@ -360,15 +388,27 @@ const PlayerPicker = (() => {
                         document.createElement("option");
 
                     option.value = player.id;
-                    option.textContent = player.name;
+
+                    option.textContent = player.onlineId
+
+                        ? `☁ ${player.name} (@${player.username})`
+
+                        : player.name;
 
                     option.disabled =
+
                         player.id !== currentValue &&
-                        selectedNames.includes(
-                            PlayerStore.compareName(player.name)
+
+                        (
+                            selectedIds.includes(player.id) ||
+
+                            selectedNames.includes(
+                                PlayerStore.compareName(player.name)
+                            )
                         );
 
                     slot.select.appendChild(option);
+
                 });
 
                 // Gastspieler
@@ -384,10 +424,14 @@ const PlayerPicker = (() => {
                 slot.select.appendChild(manualOption);
 
                 slot.select.value = currentValue;
+
             });
+
         }
 
-        // Spielerplätze erstellen
+        // ========================================
+        // SPIELERPLÄTZE ERSTELLEN
+        // ========================================
 
         for (let i = 0; i < count; i++) {
 
@@ -400,43 +444,103 @@ const PlayerPicker = (() => {
             select.className = "player-picker-select";
 
             select.setAttribute(
+
                 "aria-label",
+
                 `Spieler ${i + 1} auswählen`
+
             );
 
-            // Namensfeld für bestehende Spiellogik
+            // Namensfeld für die Spiellogik
 
             const input = document.createElement("input");
 
             input.type = "text";
+
             input.id = `player-${i}`;
 
             input.className = "player-name-input";
 
             input.placeholder = `Spieler ${i + 1}`;
+
             input.maxLength = 40;
+
             input.autocomplete = "off";
 
-            input.value = previousNames[i] || "";
-
             input.hidden = true;
+
+            input.value = "";
+
+            // Bisherige Auswahl wiederherstellen
+
+            const previous = previousSelections[i];
+
+            let selection = "";
+
+            if (previous?.selection === "manual") {
+
+                selection = "manual";
+
+                input.value = previous.name;
+
+                input.hidden = false;
+
+            } else if (previous?.selection) {
+
+                const player = savedPlayers.find(
+
+                    p => p.id === previous.selection
+
+                );
+
+                if (player) {
+
+                    selection = player.id;
+
+                    input.value = player.name;
+
+                } else {
+
+                    // Gelöschter Spieler wird zum Gast
+
+                    selection = "manual";
+
+                    input.value = previous.name;
+
+                    input.hidden = false;
+
+                }
+
+            }
 
             wrapper.append(select, input);
 
             container.appendChild(wrapper);
 
-            slots.push({
-                select,
-                input
-            });
+            const slot = {
 
-            // Spieler auswählen
+                select,
+
+                input,
+
+                selection
+
+            };
+
+            slots.push(slot);
+
+            // ========================================
+            // SPIELER AUSWÄHLEN
+            // ========================================
 
             select.addEventListener("change", () => {
+
+                slot.selection = select.value;
 
                 if (select.value === "manual") {
 
                     input.value = "";
+
                     input.hidden = false;
 
                     input.focus();
@@ -446,91 +550,231 @@ const PlayerPicker = (() => {
                     input.hidden = true;
 
                     const player = savedPlayers.find(
+
                         p => p.id === select.value
+
                     );
 
                     input.value = player
+
                         ? player.name
+
                         : "";
+
                 }
 
                 refreshOptions();
 
                 onChange?.();
+
             });
 
             // Gastnamen aktualisieren
 
             input.addEventListener("input", () => {
+
                 refreshOptions();
+
+                onChange?.();
+
             });
+
         }
-
-        refreshOptions();
-
-        // Auswahl bei geänderter Spieleranzahl erhalten
-
-        slots.forEach(slot => {
-
-            if (!slot.input.value.trim()) {
-                return;
-            }
-
-            const savedPlayer = savedPlayers.find(
-                player =>
-                    PlayerStore.compareName(player.name) ===
-                    PlayerStore.compareName(slot.input.value)
-            );
-
-            if (savedPlayer) {
-
-                slot.select.value = savedPlayer.id;
-
-            } else {
-
-                slot.select.value = "manual";
-                slot.input.hidden = false;
-            }
-        });
 
         refreshOptions();
 
         onChange?.();
+
     }
 
-    // Doppelte Spielernamen überprüfen
+    // ========================================
+    // SPIELERIDENTITÄT AUSLESEN
+    // ========================================
 
-    function validate(names) {
+    function getPlayer(container, index) {
+
+        const wrapper = container.querySelectorAll(
+            ".player-picker"
+        )[index];
+
+        if (!wrapper) {
+
+            throw new Error(
+                "Spielerplatz wurde nicht gefunden."
+            );
+
+        }
+
+        const select = wrapper.querySelector("select");
+
+        const input = wrapper.querySelector("input");
+
+        const name = input.value.trim()
+            || `Spieler ${index + 1}`;
+
+        // Standardspieler und manuelle Gäste
+
+        if (
+            !select.value ||
+            select.value === "manual"
+        ) {
+
+            return {
+
+                name,
+
+                localId: null,
+
+                onlineId: null,
+
+                username: null
+
+            };
+
+        }
+
+        // Gespeicherten Spieler anhand seiner ID finden
+
+        const player = PlayerStore.getAll().find(
+
+            p => p.id === select.value
+
+        );
+
+        if (!player) {
+
+            throw new Error(
+
+                "Ein ausgewählter Spieler existiert " +
+                "nicht mehr. Bitte Auswahl aktualisieren."
+
+            );
+
+        }
+
+        return {
+
+            name: player.name,
+
+            localId: player.id,
+
+            onlineId: player.onlineId ?? null,
+
+            username: player.username ?? null
+
+        };
+
+    }
+
+    // ========================================
+    // ALLE AUSGEWÄHLTEN SPIELER AUSLESEN
+    // ========================================
+
+    function getPlayers(container) {
+
+        const count = container.querySelectorAll(
+            ".player-picker"
+        ).length;
+
+        return Array.from(
+
+            { length: count },
+
+            (_, index) => getPlayer(container, index)
+
+        );
+
+    }
+
+    // ========================================
+    // DOPPELTE SPIELER VERHINDERN
+    // ========================================
+
+    function validate(players) {
 
         const usedNames = new Set();
 
-        for (let i = 0; i < names.length; i++) {
+        const usedOnlineIds = new Set();
 
-            const name =
-                names[i].trim() || `Spieler ${i + 1}`;
+        const usedLocalIds = new Set();
+
+        for (let i = 0; i < players.length; i++) {
+
+            const entry = players[i];
+
+            // Kompatibilität mit bisheriger Namensprüfung
+
+            const player = typeof entry === "string"
+
+                ? { name: entry }
+
+                : entry;
+
+            const name = player.name.trim()
+                || `Spieler ${i + 1}`;
 
             const normalized =
                 PlayerStore.compareName(name);
 
-            if (usedNames.has(normalized)) {
+            if (
+
+                usedNames.has(normalized) ||
+
+                (
+                    player.localId &&
+                    usedLocalIds.has(player.localId)
+                ) ||
+
+                (
+                    player.onlineId &&
+                    usedOnlineIds.has(player.onlineId)
+                )
+
+            ) {
 
                 alert(
-                    `Der Spieler "${name}" wurde mehrfach ausgewählt.\n\n` +
-                    "Bitte verwende unterschiedliche Spielernamen."
+
+                    `Der Spieler "${name}" wurde ` +
+                    `mehrfach ausgewählt.\n\n` +
+
+                    "Bitte verwende unterschiedliche Spieler."
+
                 );
 
                 return false;
+
             }
 
             usedNames.add(normalized);
+
+            if (player.localId) {
+
+                usedLocalIds.add(player.localId);
+
+            }
+
+            if (player.onlineId) {
+
+                usedOnlineIds.add(player.onlineId);
+
+            }
+
         }
 
         return true;
+
     }
 
     return {
+
         render,
-        validate
+
+        validate,
+
+        getPlayer,
+
+        getPlayers
+
     };
 
 })();

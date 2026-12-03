@@ -1,5 +1,22 @@
 
 // ========================================
+// ENTWICKLUNGSMODUS
+// ========================================
+
+const IS_LOCAL_DEVELOPMENT = [
+    "localhost",
+    "127.0.0.1",
+    "[::1]"
+].includes(window.location.hostname);
+
+if (IS_LOCAL_DEVELOPMENT) {
+
+    console.info("Kortn Dibbln – Entwicklungsmodus aktiv");
+
+} else {
+
+
+// ========================================
 // AUTOMATISCHE UPDATE-VERWALTUNG
 // ========================================
 
@@ -409,3 +426,5 @@
     }
 
 })();
+
+}

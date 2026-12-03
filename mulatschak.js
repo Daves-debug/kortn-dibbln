@@ -80,66 +80,88 @@ function updateDealerOptions() {
 // SPIELABEND STARTEN
 // ========================================
 
+
 function initializeGame() {
 
-    const count = Number(playerCount.value);
+    let selectedPlayers;
 
-    // Spielernamen überprüfen
+    try {
 
-    const names = Array.from(
-        { length: count },
-        (_, index) => {
-            const input = document.getElementById(
-                `player-${index}`
-            );
+        selectedPlayers =
+            PlayerPicker.getPlayers(playerNames);
 
-            return input.value.trim()
-                || `Spieler ${index + 1}`;
-        }
-    );
+    } catch (error) {
 
-    if (!PlayerPicker.validate(names)) {
+        alert(error.message);
+
         return;
+
     }
 
-    players = [];
+    // Doppelte Spieler überprüfen
 
-    for (let i = 0; i < count; i++) {
-        const input = document.getElementById(`player-${i}`);
+    if (!PlayerPicker.validate(selectedPlayers)) {
 
-        players.push({
-            name: input.value.trim() || `Spieler ${i + 1}`,
-            points: START_POINTS,
-            balance: 0,
-            result: null,
-            mustPlay: false
-        });
+        return;
+
     }
+
+    // Spieler inklusive IDs übernehmen
+
+    players = selectedPlayers.map(player => ({
+
+        ...player,
+
+        points: START_POINTS,
+
+        balance: 0,
+
+        result: null,
+
+        mustPlay: false
+
+    }));
 
     round = 1;
+
     match = 1;
+
     multiplier = 1;
+
     automaticMultiplier = false;
+
     dealerIndex = Number(firstDealer.value);
 
     stake = Number(stakeInput.value);
+
     paymentMode = paymentModeInput.value;
 
     gameOver = false;
+
     gameMode = "normal";
 
     mulatschakPlayer = 0;
+
     mulatschakSuccess = null;
 
     history = [];
+
     matchHistory = [];
 
+    roundHistory = [];
+
+    roundPenalties = [];
+
     setup.hidden = true;
+
     settlement.hidden = true;
+
     game.hidden = false;
 
     renderGame();
+
 }
+
 
 // ========================================
 // PUNKTEBERECHNUNG
@@ -248,32 +270,63 @@ function calculatePayments() {
     return payments;
 }
 
+
 function settleMatch() {
+
     const payments = calculatePayments();
 
     const changes = players.map(() => 0);
 
     payments.forEach(payment => {
+
         changes[payment.from] -= payment.amount;
+
         changes[payment.to] += payment.amount;
+
     });
 
     players.forEach((player, index) => {
+
         player.balance += changes[index];
+
     });
 
     matchHistory.push({
+
+        matchId: crypto.randomUUID(),
+
+        finishedAt: new Date().toISOString(),
+
         match,
+
         stake,
+
         paymentMode,
+
         players: players.map((player, index) => ({
+
             name: player.name,
+
+            localId: player.localId ?? null,
+
+            onlineId: player.onlineId ?? null,
+
+            username: player.username ?? null,
+
             points: player.points,
+
+            won: player.points === 0,
+
             change: changes[index]
+
         })),
+
         payments
+
     });
+
 }
+
 
 // ========================================
 // RUNDE ABSCHLIESSEN
@@ -349,12 +402,25 @@ function recordRound() {
             const before = player.points - penalties;
 
             return {
+
                 name: player.name,
+
+                localId: player.localId ?? null,
+
+                onlineId: player.onlineId ?? null,
+
+                username: player.username ?? null,
+
                 result: getResultLabel(index),
+
                 before,
+
                 after,
+
                 change: after - before,
+
                 penalties
+
             };
         })
     });
@@ -968,6 +1034,20 @@ function renderGame() {
         }
 
         identity.appendChild(name);
+
+        // Online-Account anzeigen
+
+        if (player.onlineId) {
+
+            const onlineInfo = document.createElement("small");
+
+            onlineInfo.className = "game-player-online";
+
+            onlineInfo.textContent = `☁ @${player.username}`;
+
+            identity.appendChild(onlineInfo);
+
+        }
 
         // Hinweis zur Mitgehpflicht
 

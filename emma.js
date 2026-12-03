@@ -116,57 +116,86 @@ function updatePenaltySettings() {
 // SPIELABEND STARTEN
 // ========================================
 
+
 function initializeGame() {
+
     const maxPoints = Number($("maxPoints").value);
+
     const targetPoints = Number($("targetPoints").value);
 
     if (
+
         !Number.isSafeInteger(maxPoints) ||
+
         maxPoints <= 0 ||
+
         !Number.isSafeInteger(targetPoints) ||
+
         targetPoints <= 0
+
     ) {
+
         alert("Bitte gültige positive Spielgrenzen eingeben.");
+
         return;
+
     }
 
+    // Spieler inklusive IDs auslesen
 
-    // Spielernamen auslesen
+    let selectedPlayers;
 
-    const names = Array.from(
-        playerNames.querySelectorAll("input"),
-        (input, index) =>
-            input.value.trim() || `Spieler ${index + 1}`
-    );
+    try {
 
-    // Doppelte Namen verhindern
+        selectedPlayers =
+            PlayerPicker.getPlayers(playerNames);
 
-    if (!PlayerPicker.validate(names)) {
+    } catch (error) {
+
+        alert(error.message);
+
         return;
+
+    }
+
+    // Doppelte Spieler verhindern
+
+    if (!PlayerPicker.validate(selectedPlayers)) {
+
+        return;
+
     }
 
     // Spieler erstellen
 
-    const players = names.map(name => ({
-        name,
+    const players = selectedPlayers.map(player => ({
+
+        ...player,
+
         points: 0,
+
         balance: 0,
+
         result: null,
+
         enteredPoints: ""
+
     }));
 
-
     state = {
+
         players,
 
         dealerIndex: Number(firstDealer.value),
 
         round: 1,
+
         match: 1,
 
         stake: Number($("stake").value),
 
         maxPoints,
+
         targetPoints,
 
         noTrickPenalty: Number(
@@ -184,19 +213,25 @@ function initializeGame() {
         penaltyCount: 0,
 
         gameMode: "normal",
+
         allTricksPlayer: null,
 
         gameOver: false,
 
         roundPenalties: [],
+
         roundHistory: [],
+
         matchHistory: []
+
     };
 
     history = [];
 
     renderGame();
+
 }
+
 
 // ========================================
 // RÜCKGÄNGIG
@@ -504,13 +539,23 @@ function recordRound() {
                 + getChange(index);
 
             return {
+
                 name: player.name,
+
+                localId: player.localId ?? null,
+
+                onlineId: player.onlineId ?? null,
+
+                username: player.username ?? null,
+
                 result: getResultLabel(index),
 
                 before,
+
                 after,
 
                 change: after - before
+
             };
         })
     });
@@ -600,14 +645,23 @@ function getWinners() {
 // PARTIE ABRECHNEN
 // ========================================
 
+
 function settleMatch() {
+
     const winners = getWinners();
+
+    const winnerIndices = new Set(
+
+        winners.map(winner => winner.index)
+
+    );
 
     const changes = state.players.map(() => 0);
 
     const payments = [];
 
     state.players.forEach((payer, payerIndex) => {
+
         winners.forEach(winner => {
 
             const difference =
@@ -618,38 +672,71 @@ function settleMatch() {
             const amount = difference * state.stake;
 
             changes[payerIndex] -= amount;
+
             changes[winner.index] += amount;
 
             if (amount > 0) {
+
                 payments.push({
+
                     from: payerIndex,
+
                     to: winner.index,
+
                     amount
+
                 });
+
             }
+
         });
+
     });
 
     state.players.forEach((player, index) => {
+
         player.balance += changes[index];
+
     });
 
     state.matchHistory.push({
+
+        matchId: crypto.randomUUID(),
+
+        finishedAt: new Date().toISOString(),
+
         match: state.match,
+
         stake: state.stake,
+
         targetPoints: state.targetPoints,
 
         winners: winners.map(winner => winner.index),
 
         players: state.players.map((player, index) => ({
+
             name: player.name,
+
+            localId: player.localId ?? null,
+
+            onlineId: player.onlineId ?? null,
+
+            username: player.username ?? null,
+
             points: player.points,
+
+            won: winnerIndices.has(index),
+
             change: changes[index]
+
         })),
 
         payments
+
     });
+
 }
+
 
 // ========================================
 // NÄCHSTE PARTIE
@@ -854,7 +941,27 @@ function renderGame() {
             balance.classList.add("negative");
         }
 
-        identity.append(name, balance);
+        identity.appendChild(name);
+
+        // Online-Account anzeigen
+
+        if (player.onlineId) {
+
+            const onlineInfo = element(
+
+                "small",
+
+                `☁ @${player.username}`,
+
+                "game-player-online"
+
+            );
+
+            identity.appendChild(onlineInfo);
+
+        }
+
+        identity.appendChild(balance);
 
         const points = element(
             "strong",
