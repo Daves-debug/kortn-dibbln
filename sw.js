@@ -27,6 +27,7 @@ const APP_FILES = [
     "./emma.js",
     "./settings.js",
     "./players.js",
+    "./match-sync.js",
     "./theme.js",
     "./update.js",
     "./account.js",
