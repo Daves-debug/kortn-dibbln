@@ -1898,4 +1898,27 @@ button.selected,
     cursor: pointer;
 }
 
+/* ========================================
+   GEBERPAUSE BEI 5 SPIELERN
+   ======================================== */
+
+.dealer-pause-notice {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 5px;
+}
+
+button.dealer-paused-button:disabled {
+    background: var(--card);
+    color: var(--text-muted);
+
+    opacity: 0.35;
+
+    border-color: var(--border);
+    box-shadow: none;
+
+    cursor: not-allowed;
+}
+
 

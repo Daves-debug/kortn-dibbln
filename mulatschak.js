@@ -150,7 +150,15 @@ function calculatePoints(points, change) {
 }
 
 function getChange(index) {
+
+    // Geber pausiert bei genau 5 Spielern
+
+    if (isDealerPaused(index)) {
+        return 0;
+    }
+
     if (gameMode === "mulatschak") {
+
         if (mulatschakSuccess === null) {
             return 0;
         }
@@ -166,15 +174,24 @@ function getChange(index) {
 }
 
 function roundIsReady() {
+
     if (gameMode === "mulatschak") {
-        return mulatschakSuccess !== null;
+        return mulatschakSuccess !== null &&
+               !isDealerPaused(mulatschakPlayer);
     }
 
-    return players.every(player => player.result !== null)
-        && getUsedTricks() <= 5
-        && players.every(player =>
-            !mustPlayerPlay(player) || player.result !== 1
-        );
+    return players.every((player, index) =>
+        isDealerPaused(index) ||
+        player.result !== null
+    )
+
+    && getUsedTricks() <= 5
+
+    && players.every((player, index) =>
+        isDealerPaused(index) ||
+        !mustPlayerPlay(player) ||
+        player.result !== 1
+    );
 }
 
 // ========================================
@@ -264,11 +281,19 @@ function settleMatch() {
 
 
 function getResultLabel(index) {
+
+    if (isDealerPaused(index)) {
+        return "Geberpause";
+    }
+
     if (gameMode === "mulatschak") {
+
         if (index === mulatschakPlayer) {
+
             return mulatschakSuccess
                 ? "Mulatschak geschafft"
                 : "Mulatschak verloren";
+
         }
 
         return "Mitspieler bei Mulatschak";
@@ -281,11 +306,13 @@ function getResultLabel(index) {
     if (result === 10) return "Ansage verloren";
 
     if (result < 0) {
+
         const tricks = Math.abs(result);
 
         return tricks === 1
             ? "1 Stich"
             : `${tricks} Stiche`;
+
     }
 
     return "Nicht eingetragen";
@@ -339,6 +366,7 @@ function recordRound() {
 
 
 function finishRound() {
+
     if (gameOver || !roundIsReady()) {
         return;
     }
@@ -346,18 +374,26 @@ function finishRound() {
     // Stichanzahl kontrollieren
 
     if (gameMode === "normal") {
+
         const usedTricks = getUsedTricks();
 
         const hasLostBid = players.some(
-            player => player.result === 10
+            (player, index) =>
+                !isDealerPaused(index) &&
+                player.result === 10
         );
 
         if (usedTricks > 5) {
-            alert("Es wurden zu viele Stiche eingetragen!");
+
+            alert(
+                "Es wurden zu viele Stiche eingetragen!"
+            );
+
             return;
         }
 
         if (!hasLostBid && usedTricks !== 5) {
+
             alert(
                 `Es wurden nur ${usedTricks} von 5 Stichen ` +
                 `eingetragen.\n\n` +
@@ -379,10 +415,12 @@ function finishRound() {
     // Punkte berechnen
 
     players.forEach((player, index) => {
+
         player.points = calculatePoints(
             player.points,
             getChange(index)
         );
+
     });
 
     // Spielende überprüfen
@@ -393,12 +431,18 @@ function finishRound() {
 
     // Mitgehpflicht für nächste Runde festlegen
 
-    players.forEach(player => {
-        player.mustPlay =
-            gameMode === "normal" &&
-            player.result === 1;
+    players.forEach((player, index) => {
+
+        if (!isDealerPaused(index)) {
+
+            player.mustPlay =
+                gameMode === "normal" &&
+                player.result === 1;
+
+        }
 
         player.result = null;
+
     });
 
     // Spielmodus zurücksetzen
@@ -409,12 +453,15 @@ function finishRound() {
     // Partie abrechnen oder nächste Runde vorbereiten
 
     if (gameOver) {
+
         settleMatch();
 
     } else {
+
         // Geber wechseln
 
-        dealerIndex = (dealerIndex + 1) % players.length;
+        dealerIndex =
+            (dealerIndex + 1) % players.length;
 
         // Rundenzähler erhöhen
 
@@ -427,6 +474,7 @@ function finishRound() {
         );
 
         multiplier = automaticMultiplier ? 2 : 1;
+
     }
 
     // Spielstand aktualisieren
@@ -613,6 +661,11 @@ function createButton(label, action, className = "") {
     return button;
 }
 
+function isDealerPaused(index) {
+    return players.length === 5 &&
+           index === dealerIndex;
+}
+
 function mustPlayerPlay(player) {
     return player.mustPlay || player.points <= 5;
 }
@@ -622,8 +675,13 @@ function cannotDrawCards(player) {
 }
 
 function getUsedTricks(excludedPlayer = null) {
-    return players.reduce((sum, player) => {
-        if (player === excludedPlayer) {
+
+    return players.reduce((sum, player, index) => {
+
+        if (
+            player === excludedPlayer ||
+            isDealerPaused(index)
+        ) {
             return sum;
         }
 
@@ -632,6 +690,7 @@ function getUsedTricks(excludedPlayer = null) {
         }
 
         return sum;
+
     }, 0);
 }
 
@@ -641,6 +700,11 @@ function getRemainingTricks(player = null) {
 
 
 function createResultButton(player, label, value) {
+
+    const index = players.indexOf(player);
+
+    const paused = isDealerPaused(index);
+
     const change = value * multiplier;
     const sign = change > 0 ? "+" : "";
 
@@ -658,7 +722,12 @@ function createResultButton(player, label, value) {
     const button = createButton(
         `${label} (${sign}${change})`,
         () => {
-            if (blockedByMustPlay || blockedByTricks) {
+
+            if (
+                paused ||
+                blockedByMustPlay ||
+                blockedByTricks
+            ) {
                 return;
             }
 
@@ -674,7 +743,7 @@ function createResultButton(player, label, value) {
 
     // Ausgewählten Button markieren
 
-    if (player.result === value) {
+    if (!paused && player.result === value) {
         button.classList.add("selected");
     }
 
@@ -689,7 +758,23 @@ function createResultButton(player, label, value) {
 
     if (blockedByTricks) {
         button.disabled = true;
-        button.title = "Nicht mehr genügend Stiche verfügbar!";
+        button.title =
+            "Nicht mehr genügend Stiche verfügbar!";
+    }
+
+    // Geberpause bei 5 Spielern
+
+    if (paused) {
+
+        button.disabled = true;
+
+        button.classList.add(
+            "dealer-paused-button"
+        );
+
+        button.title =
+            "Geber setzt diese Runde aus.";
+
     }
 
     return button;
@@ -847,11 +932,18 @@ function renderGame() {
         // MITGEHPFLICHT UND NACHHEBEVERBOT
         // ========================================
 
+        const paused =
+            !gameOver && isDealerPaused(index);
+
         const mandatoryPlay =
-            !gameOver && mustPlayerPlay(player);
+            !gameOver &&
+            !paused &&
+            mustPlayerPlay(player);
 
         const noCardDraw =
-            !gameOver && cannotDrawCards(player);
+            !gameOver &&
+            !paused &&
+            cannotDrawCards(player);
 
         // Roter Punkt: Mitgehpflicht
 
@@ -897,6 +989,21 @@ function renderGame() {
             notice.textContent = "Kein Nachheben";
 
             identity.appendChild(notice);
+        }
+        
+        // Hinweis zur Geberpause
+
+        if (paused) {
+
+            const notice = document.createElement("div");
+
+            notice.className = "dealer-pause-notice";
+
+            notice.textContent =
+                "Geberpause – setzt diese Runde aus";
+
+            identity.appendChild(notice);
+
         }
 
         identity.appendChild(balance);
@@ -967,7 +1074,7 @@ function renderGame() {
             ? player.result !== null
             : mulatschakSuccess !== null;
 
-        if (hasResult && !gameOver) {
+        if (hasResult && !gameOver && !paused) {
             const change = getChange(index) * multiplier;
 
             const preview = document.createElement("div");
@@ -1052,6 +1159,7 @@ function renderGame() {
 // ========================================
 
 function renderMulatschakOptions() {
+
     const container = document.getElementById(
         "mulatschakOptions"
     );
@@ -1061,40 +1169,79 @@ function renderMulatschakOptions() {
 
     const select = document.createElement("select");
 
+    // Falls der bisher ausgewählte Spieler pausiert
+
+    if (isDealerPaused(mulatschakPlayer)) {
+
+        mulatschakPlayer = players.findIndex(
+            (_, index) => !isDealerPaused(index)
+        );
+
+        mulatschakSuccess = null;
+
+    }
+
     players.forEach((player, index) => {
+
         const option = document.createElement("option");
 
         option.value = index;
         option.textContent = player.name;
 
+        if (isDealerPaused(index)) {
+
+            option.disabled = true;
+
+            option.textContent =
+                player.name + " (Geberpause)";
+
+        }
+
         select.appendChild(option);
+
     });
 
     select.value = String(mulatschakPlayer);
 
     select.addEventListener("change", () => {
+
+        const index = Number(select.value);
+
+        if (isDealerPaused(index)) {
+            return;
+        }
+
         saveState();
 
-        mulatschakPlayer = Number(select.value);
+        mulatschakPlayer = index;
 
         renderGame();
+
     });
 
     const successButton = createButton(
         "Geschafft",
         () => {
+
             saveState();
+
             mulatschakSuccess = true;
+
             renderGame();
+
         }
     );
 
     const failedButton = createButton(
         "Verloren",
         () => {
+
             saveState();
+
             mulatschakSuccess = false;
+
             renderGame();
+
         }
     );
 
@@ -1107,13 +1254,14 @@ function renderMulatschakOptions() {
     }
 
     const buttons = document.createElement("div");
+
     buttons.className = "game-mode";
 
     buttons.append(successButton, failedButton);
 
     container.append(label, select, buttons);
-}
 
+}
 // ========================================
 // PARTIE BEENDET
 // ========================================
