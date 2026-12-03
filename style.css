@@ -1922,3 +1922,146 @@ button.dealer-paused-button:disabled {
 }
 
 
+/* ========================================
+   ONLINE-SPIELERVERWALTUNG
+   ======================================== */
+
+#onlineLoginRequired[hidden],
+#onlinePlayerControls[hidden] {
+    display: none;
+}
+
+.saved-player-identity {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+    min-width: 0;
+
+    gap: 4px;
+
+    overflow-wrap: anywhere;
+}
+
+.saved-player-online {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.saved-player-local {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+/* ========================================
+   SPIELER BEARBEITEN
+   ======================================== */
+
+.saved-player-edit-wrapper {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    gap: 10px;
+}
+
+.saved-player-edit-row {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+}
+
+.saved-player-edit-row .player-edit-input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* ========================================
+   ONLINE-STATUS
+   ======================================== */
+
+.online-player-status {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+
+    margin: 15px 0;
+}
+
+.online-player-status.connected {
+    color: var(--accent);
+}
+
+.online-login-link {
+    display: block;
+
+    padding: 14px;
+
+    background: var(--background);
+    color: var(--accent);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    text-align: center;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+/* ========================================
+   SUCHERGEBNISSE
+   ======================================== */
+
+#onlineSearchResults {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.online-search-card {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+    padding: 12px;
+
+    background: var(--background);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.online-add-button {
+    width: auto;
+    flex-shrink: 0;
+
+    background: var(--accent);
+    color: var(--button-text);
+
+    font-size: 12px;
+    font-weight: bold;
+
+    padding: 10px 12px;
+    margin: 0;
+
+    border-radius: 8px;
+}
+
+.online-add-button:disabled {
+    background: var(--card);
+    color: var(--text-muted);
+
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#onlinePlayerMessage {
+    overflow-wrap: anywhere;
+}
+
+
+

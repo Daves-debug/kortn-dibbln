@@ -20,6 +20,13 @@
 
     <script src="theme.js" defer></script>
     <script src="update.js" defer></script>
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        defer>
+    </script>
+
+    <script src="supabase-client.js" defer></script>
     <script src="players.js" defer></script>
     <script src="settings.js" defer></script>
 
@@ -82,7 +89,7 @@
 
                 <div class="settings-divider"></div>
 
-                <h3>Spieler hinzufügen</h3>
+                <h3>Lokalen Spieler hinzufügen</h3>
 
                 <form id="addPlayerForm">
 
@@ -110,6 +117,101 @@
                    role="status"></p>
 
             </section>
+
+
+            <!-- ONLINE-SPIELERVERWALTUNG -->
+
+            <section>
+
+                <h2>Online-Spieler</h2>
+
+                <p class="settings-description">
+
+                    Deine persönliche Spielerliste wird auf
+                    diesem Gerät gespeichert.
+
+                    Verknüpfte Online-Accounts ermöglichen
+                    geräteübergreifende Spielstatistiken.
+
+                </p>
+
+                <p id="onlinePlayerStatus"
+                class="online-player-status">
+
+                    Online-Status wird geprüft …
+
+                </p>
+
+                <!-- NICHT ANGEMELDET -->
+
+                <div id="onlineLoginRequired" hidden>
+
+                    <p class="settings-description">
+
+                        Melde dich mit deinem Account an,
+                        um Online-Spieler zu suchen und hinzuzufügen.
+
+                    </p>
+
+                    <a href="account.html"
+                    class="online-login-link">
+
+                        Zum eigenen Account →
+
+                    </a>
+
+                </div>
+
+                <!-- ONLINE-FUNKTIONEN -->
+
+                <div id="onlinePlayerControls" hidden>
+
+                    <button id="addOwnAccount"
+                            class="secondary-button"
+                            type="button">
+
+                        + Eigenen Account hinzufügen
+
+                    </button>
+
+                    <div class="settings-divider"></div>
+
+                    <h3>Online-Spieler suchen</h3>
+
+                    <form id="onlineSearchForm">
+
+                        <label for="onlineSearchInput">
+
+                            Name oder @Benutzername
+
+                        </label>
+
+                        <input id="onlineSearchInput"
+                            type="text"
+                            placeholder="Spieler suchen …"
+                            maxlength="40"
+                            minlength="2"
+                            autocomplete="off"
+                            required>
+
+                        <button type="submit">
+
+                            Spieler suchen
+
+                        </button>
+
+                    </form>
+
+                    <div id="onlineSearchResults"></div>
+
+                </div>
+
+                <p id="onlinePlayerMessage"
+                class="settings-message"
+                role="status"></p>
+
+            </section>
+
 
             <section>
 

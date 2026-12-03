@@ -20,6 +20,7 @@ const PlayerStore = (() => {
     // Gespeicherte Spieler laden
 
     function getAll() {
+
         const saved = localStorage.getItem(STORAGE_KEY);
 
         if (!saved) {
@@ -32,9 +33,15 @@ const PlayerStore = (() => {
             throw new Error("Die Spielerliste ist beschädigt.");
         }
 
-        return players.sort((a, b) =>
-            a.name.localeCompare(b.name, "de-AT")
-        );
+        return players
+            .map(player => ({
+                ...player,
+                onlineId: player.onlineId ?? null,
+                username: player.username ?? null
+            }))
+            .sort((a, b) =>
+                a.name.localeCompare(b.name, "de-AT")
+            );
     }
 
     // Spielerliste speichern
@@ -78,13 +85,16 @@ const PlayerStore = (() => {
     // Spieler hinzufügen
 
     function add(name) {
+
         const cleaned = validateName(name);
 
         const players = getAll();
 
         const player = {
             id: crypto.randomUUID(),
-            name: cleaned
+            name: cleaned,
+            onlineId: null,
+            username: null
         };
 
         players.push(player);
@@ -122,6 +132,154 @@ const PlayerStore = (() => {
         save(players);
     }
 
+    
+    // ========================================
+    // ONLINE-SPIELER
+    // ========================================
+
+    function validateOnlineProfile(profile) {
+
+        if (
+            !profile ||
+            typeof profile.id !== "string" ||
+            typeof profile.username !== "string" ||
+            typeof profile.display_name !== "string"
+        ) {
+            throw new Error("Ungültiges Online-Spielerprofil.");
+        }
+
+    }
+
+    function isOnlineSaved(onlineId) {
+
+        return getAll().some(
+            player => player.onlineId === onlineId
+        );
+
+    }
+
+    // ========================================
+    // ONLINE-SPIELER HINZUFÜGEN
+    // ========================================
+
+    function addOnline(profile, localName = profile.display_name) {
+
+        validateOnlineProfile(profile);
+
+        if (isOnlineSaved(profile.id)) {
+
+            throw new Error(
+                "Dieser Online-Spieler ist bereits gespeichert."
+            );
+
+        }
+
+        const cleaned = validateName(localName);
+
+        const players = getAll();
+
+        const player = {
+
+            id: crypto.randomUUID(),
+
+            name: cleaned,
+
+            onlineId: profile.id,
+
+            username: profile.username
+
+        };
+
+        players.push(player);
+
+        save(players);
+
+        return player;
+
+    }
+
+    // ========================================
+    // LOKALEN SPIELER VERKNÜPFEN
+    // ========================================
+
+    function linkOnline(localId, profile) {
+
+        validateOnlineProfile(profile);
+
+        const players = getAll();
+
+        const player = players.find(
+            p => p.id === localId
+        );
+
+        if (!player) {
+
+            throw new Error("Spieler nicht gefunden.");
+
+        }
+
+        if (player.onlineId) {
+
+            throw new Error(
+                "Dieser Spieler ist bereits verknüpft."
+            );
+
+        }
+
+        const alreadyLinked = players.some(
+            p =>
+                p.id !== localId &&
+                p.onlineId === profile.id
+        );
+
+        if (alreadyLinked) {
+
+            throw new Error(
+                "Dieser Online-Account ist bereits " +
+                "mit einem anderen Spieler verknüpft."
+            );
+
+        }
+
+        player.onlineId = profile.id;
+
+        player.username = profile.username;
+
+        save(players);
+
+        return player;
+
+    }
+
+    // ========================================
+    // ONLINE-VERKNÜPFUNG ENTFERNEN
+    // ========================================
+
+    function unlinkOnline(localId) {
+
+        const players = getAll();
+
+        const player = players.find(
+            p => p.id === localId
+        );
+
+        if (!player) {
+
+            throw new Error("Spieler nicht gefunden.");
+
+        }
+
+        player.onlineId = null;
+
+        player.username = null;
+
+        save(players);
+
+        return player;
+
+    }
+
+
     // Öffentliche Funktionen
 
     return {
@@ -129,7 +287,11 @@ const PlayerStore = (() => {
         add,
         rename,
         remove,
-        compareName
+        compareName,
+        addOnline,
+        linkOnline,
+        unlinkOnline,
+        isOnlineSaved
     };
 
 })();
