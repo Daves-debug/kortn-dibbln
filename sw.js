@@ -3,7 +3,7 @@
 // APP-VERSION
 // ========================================
 
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.0.3";
 
 const CACHE_NAME = `kortn-dibbln-${APP_VERSION}`;
 
